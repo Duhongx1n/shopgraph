@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from agent_framework import tool
 from pydantic import Field
 
 from shared.context import current_user_email
 from shared.db import get_pool
+from shared.lg import tool
 
 
 @tool(name="get_loyalty_tier", description="Get the current user's loyalty tier and associated benefits.")

@@ -18,11 +18,11 @@ from contextlib import asynccontextmanager
 import httpx2
 import pytest
 import uvicorn
-from agent_framework import MCPStreamableHTTPTool
 from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 
+from shared.lg import MCPStreamableHTTPTool
 from shared.oauth.service_client import build_mcp_http_client, set_mcp_auth_header
 
 _TOKEN = "good-token"

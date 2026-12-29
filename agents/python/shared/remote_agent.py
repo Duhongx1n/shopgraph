@@ -22,7 +22,12 @@ from typing import Any
 
 import httpx
 from a2a.client.errors import A2AClientError
-from agent_framework import (
+
+from shared.a2a_client import send_blocking
+from shared.config import settings
+from shared.context import current_session_id
+from shared.http_resilience import ResilientAsyncTransport
+from shared.lg import (
     Agent,
     BaseChatClient,
     ChatResponse,
@@ -31,11 +36,6 @@ from agent_framework import (
     Message,
     ResponseStream,
 )
-
-from shared.a2a_client import send_blocking
-from shared.config import settings
-from shared.context import current_session_id
-from shared.http_resilience import ResilientAsyncTransport
 from shared.log_safe import log_safe
 from shared.oauth.service_client import build_a2a_headers
 from shared.replay_miss import SpecialistReplayMissError, is_replay_miss_status

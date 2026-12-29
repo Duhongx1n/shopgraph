@@ -6,12 +6,12 @@ import json
 import uuid
 from typing import Annotated
 
-from agent_framework import tool
 from pydantic import Field
 
 from shared.context import current_user_email
 from shared.coupons import COUPON_ALREADY_USED_CODE, COUPON_ALREADY_USED_MESSAGE, user_has_used_coupon
 from shared.db import get_pool
+from shared.lg import tool
 
 
 async def _get_or_create_cart(conn, user_id: str) -> str:

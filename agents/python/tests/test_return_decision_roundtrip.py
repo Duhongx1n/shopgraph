@@ -1,17 +1,17 @@
-"""Spike (D-8): a dataclass response type survives MAF's checkpoint encoder and a fresh-workflow resume.
-
-Pause with ``request_info`` carrying a nested dataclass, persist through the app's real
-``PostgresCheckpointStorage`` (MAF's JSON+pickle encoder, a real Postgres row), then build a NEW workflow
-object and resume from the checkpoint id with a dataclass response.
-No ``from __future__ import annotations``: ``@response_handler`` resolves annotations at import time.
-"""
+"""Verify dataclass payloads survive LangGraph checkpoint encoding and fresh-workflow resume."""
 
 from dataclasses import dataclass, field
 
 import pytest
-from agent_framework import Executor, WorkflowBuilder, WorkflowContext, handler, response_handler
 
 from shared.checkpoint_storage import PostgresCheckpointStorage
+from shared.lg import InMemoryCheckpointStorage, WorkflowCheckpoint, decode_checkpoint_value, encode_checkpoint_value
+from shared.policy import PolicyDecision
+from workflows.return_replace import (
+    ReturnAndReplaceWorkflow,
+    ReturnDecision,
+    WorkflowState,
+)
 
 
 @dataclass
@@ -37,54 +37,79 @@ class _Decision:
     approval_id: str = ""
 
 
-class _Gate(Executor):
-    def __init__(self) -> None:
-        super().__init__(id="gate")
-
-    @handler
-    async def run(self, state: _State, ctx: WorkflowContext[_State, dict]) -> None:
-        await ctx.request_info(_Request(state=state), response_type=_Decision)
-
-    @response_handler(request=_Request, response=_Decision)
-    async def on_decision(self, original_request, response, ctx: WorkflowContext[_State, dict]) -> None:
-        # What the resumed run actually sees: the types, not just the values.
-        seen = {
-            "request_type": type(original_request).__name__,
-            "state_type": type(original_request.state).__name__,
-            "response_type": type(response).__name__,
-            "amount": response.amount,
-            "products": list(original_request.state.replacement_products),
-        }
-        await ctx.yield_output(seen)
-
-
-def _build():
-    return WorkflowBuilder(start_executor=_Gate(), name="spike").build()
+def test_dataclass_codec_round_trips_nested_state_and_decision() -> None:
+    req = _Request(state=_State("o1", [{"id": "p1"}]))
+    dec = _Decision("approve", "store_credit", 42.5, decided_by="staff", approval_id="a1")
+    restored_req = decode_checkpoint_value(encode_checkpoint_value(req))
+    restored_dec = decode_checkpoint_value(encode_checkpoint_value(dec))
+    assert type(restored_req).__name__ == "_Request"
+    assert type(restored_req.state).__name__ == "_State"
+    assert type(restored_dec).__name__ == "_Decision"
+    assert restored_dec.amount == 42.5
+    assert restored_req.state.replacement_products == [{"id": "p1"}]
 
 
 @pytest.mark.asyncio
-async def test_dataclass_decision_round_trips_through_the_encoder_and_a_fresh_workflow(clean_db) -> None:
-    storage = PostgresCheckpointStorage(clean_db)
+async def test_return_workflow_interrupt_and_resume_with_fresh_instance_in_memory() -> None:
+    async def _check(**_):
+        return {"eligible": True}
+
+    async def _init(**_):
+        return {"return_id": "ret-1", "refund_amount": 100.0}
+
+    async def _adjust(return_id, amount):
+        return {"success": True, "amount": amount}
+
+    async def _policy(_state):
+        return PolicyDecision(route="support", reasons=("needs review",), evidence={}, version="v1")
+
+    tools = {
+        "check_return_eligibility": _check,
+        "initiate_return": _init,
+        "adjust_return_amount": _adjust,
+    }
+    storage = InMemoryCheckpointStorage()
+
     request_id = None
-    async for event in _build().run(_State("o1", [{"id": "p1"}]), stream=True, checkpoint_storage=storage):
+    wf1 = ReturnAndReplaceWorkflow(tools, policy_fn=_policy)._build_langgraph_workflow()
+    initial = WorkflowState(user_email="a@b.com", order_id="o1", order_total=100.0)
+    async for event in wf1.run(initial, stream=True, checkpoint_storage=storage):
         if getattr(event, "type", None) == "request_info":
             request_id = event.request_id
-    checkpoint_id = (await storage.list_checkpoint_ids(workflow_name="spike"))[0]  # newest first
+    assert request_id is not None
+    checkpoint_id = (await storage.list_checkpoint_ids(workflow_name="return-and-replace"))[0]
 
     outputs = []
-    decision = _Decision("approve", "store_credit", 42.5, decided_by="staff", approval_id="a1")
-    async for event in _build().run(
-        responses={request_id: decision}, checkpoint_id=checkpoint_id, checkpoint_storage=storage, stream=True
+    decision = ReturnDecision("approve", "store_credit", 42.5, decided_by="staff", approval_id="a1")
+    wf2 = ReturnAndReplaceWorkflow(tools, policy_fn=_policy)._build_langgraph_workflow()
+    async for event in wf2.run(
+        responses={request_id: decision},
+        checkpoint_id=checkpoint_id,
+        checkpoint_storage=storage,
+        stream=True,
     ):
         if getattr(event, "type", None) == "output":
             outputs.append(event.data)
 
-    assert outputs == [
-        {
-            "request_type": "_Request",
-            "state_type": "_State",
-            "response_type": "_Decision",
-            "amount": 42.5,
-            "products": [{"id": "p1"}],
-        }
-    ]
+    assert outputs
+    final = outputs[-1]
+    assert isinstance(final, WorkflowState)
+    assert final.hitl_approved is True
+    assert final.refund_amount == 42.5
+    assert "finalize" in final.completed_steps
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_dataclass_decision_round_trips_through_postgres_checkpoint_storage(clean_db) -> None:
+    storage = PostgresCheckpointStorage(clean_db)
+    cp = WorkflowCheckpoint(
+        workflow_name="spike",
+        state={"req": _Request(state=_State("o1", [{"id": "p1"}]))},
+    )
+    cid = await storage.save(cp)
+    loaded = await storage.load(cid)
+    req = loaded.state["req"]
+    assert type(req).__name__ == "_Request"
+    assert type(req.state).__name__ == "_State"
+    assert req.state.replacement_products == [{"id": "p1"}]

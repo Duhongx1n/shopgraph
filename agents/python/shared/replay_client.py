@@ -72,7 +72,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from agent_framework import (
+from shared.lg import (
     BaseChatClient,
     ChatResponse,
     ChatResponseUpdate,
@@ -382,7 +382,7 @@ class ReplayChatClient(FunctionInvocationLayer, BaseChatClient):
 
         provider = self._record_provider.lower()
         if provider == "azure":
-            from agent_framework.openai import OpenAIChatCompletionClient
+            from shared.lg import OpenAIChatCompletionClient
 
             if not (settings.AZURE_OPENAI_ENDPOINT and settings.AZURE_OPENAI_KEY and settings.AZURE_OPENAI_DEPLOYMENT):
                 raise ValueError(

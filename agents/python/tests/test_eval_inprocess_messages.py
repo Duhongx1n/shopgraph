@@ -13,7 +13,13 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from agent_framework import (
+
+import orchestrator.agent as orch_mod
+from evals.harness import Conversation, ProductionRunner
+from orchestrator.agent import ORCHESTRATOR_TOOLS
+from shared.agent_host import _rehydrate_history_from_session
+from shared.context import current_user_email
+from shared.lg import (
     Agent,
     BaseChatClient,
     ChatResponse,
@@ -22,12 +28,6 @@ from agent_framework import (
     FunctionInvocationLayer,
     Message,
 )
-
-import orchestrator.agent as orch_mod
-from evals.harness import Conversation, ProductionRunner
-from orchestrator.agent import ORCHESTRATOR_TOOLS
-from shared.agent_host import _rehydrate_history_from_session
-from shared.context import current_user_email
 
 pytestmark = pytest.mark.asyncio
 

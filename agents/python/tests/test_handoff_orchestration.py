@@ -15,13 +15,13 @@ from typing import Any
 
 import httpx
 import pytest
-from agent_framework import Agent, ChatResponse, Message
 
 from orchestrator.handoff import (
     _load_registry,
     build_orchestrator_handoff_workflow,
     build_remote_specialist_agents,
 )
+from shared.lg import Agent, ChatResponse, Message
 from shared.remote_agent import RemoteSpecialistChatClient, make_remote_specialist_agent
 
 

@@ -12,7 +12,6 @@ from typing import Any
 
 import asyncpg
 import pytest
-from agent_framework import Agent, ChatResponse, Content, Message, tool
 
 import shared.db as shared_db
 from evals import http_target
@@ -20,6 +19,7 @@ from evals.evaluator import AgentEvaluator, EvalCase
 from evals.harness import ProductionRunner, db_clock, pending_tool_approvals
 from shared.agent_observability import STEP_MIDDLEWARE
 from shared.hitl import HITLFunctionMiddleware
+from shared.lg import Agent, ChatResponse, Content, Message, tool
 from tests.test_eval_http_target import REPLAY, FakeOrchestrator, _frames_for, _scripted_outcome
 from tests.test_orchestration_modes import _ScriptedClient, _text_response
 

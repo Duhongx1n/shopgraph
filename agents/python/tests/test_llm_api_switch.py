@@ -12,12 +12,11 @@ from __future__ import annotations
 import httpx
 import openai
 import pytest
-from agent_framework import Message
-from agent_framework.openai import OpenAIChatClient, OpenAIChatCompletionClient
 from pydantic import ValidationError
 
 from shared import factory
 from shared.config import Settings
+from shared.lg import Message, OpenAIChatClient, OpenAIChatCompletionClient
 
 BASE_URL = "http://compat.test/v1"
 

@@ -1,17 +1,21 @@
-digraph Workflow {
-  rankdir=TD;
-  node [shape=box, style=filled, fillcolor=lightblue];
-  edge [color=black, arrowhead=vee];
-
-  "check-eligibility" [fillcolor=lightgreen, label="check-eligibility\n(Start)"];
-  "policy-gate" [label="policy-gate"];
-  "initiate-return" [label="initiate-return"];
-  "search-replacements" [label="search-replacements"];
-  "apply-discount" [label="apply-discount"];
-  "finalize" [label="finalize"];
-  "check-eligibility" -> "policy-gate";
-  "policy-gate" -> "initiate-return";
-  "initiate-return" -> "search-replacements";
-  "search-replacements" -> "apply-discount";
+digraph "return-replace" {
+  "__end__";
+  "__start__";
+  "apply-discount";
+  "check-eligibility";
+  "finalize";
+  "initiate-return";
+  "policy-gate";
+  "search-replacements";
+  "__start__" -> "check-eligibility" [style="dashed"];
+  "__start__" -> "policy-gate" [style="dashed"];
   "apply-discount" -> "finalize";
+  "check-eligibility" -> "__end__" [style="dashed"];
+  "check-eligibility" -> "policy-gate" [style="dashed"];
+  "initiate-return" -> "__end__" [style="dashed"];
+  "initiate-return" -> "search-replacements" [style="dashed"];
+  "policy-gate" -> "__end__" [style="dashed"];
+  "policy-gate" -> "initiate-return" [style="dashed"];
+  "search-replacements" -> "apply-discount";
+  "finalize" -> "__end__";
 }

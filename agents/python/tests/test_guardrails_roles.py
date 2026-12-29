@@ -9,11 +9,11 @@ from __future__ import annotations
 import inspect
 
 import pytest
-from agent_framework import tool
 
 from shared.config import settings
 from shared.context import current_user_role
 from shared.guardrails.roles import ensure_role, requires_role
+from shared.lg import tool
 
 
 @requires_role("seller", "admin")

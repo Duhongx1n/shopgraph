@@ -32,12 +32,11 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from agent_framework import AgentContext, AgentMiddleware, Content, ResponseStream
-
 from shared.config import settings
 from shared.grounding.extractor import extract_claims, rewrite_cards
 from shared.grounding.ledger import current_grounding_ledger
 from shared.grounding.verifier import ClaimVerdict, GroundingReport, verify_claims
+from shared.lg import AgentContext, AgentMiddleware, Content, ResponseStream
 
 logger = logging.getLogger(__name__)
 

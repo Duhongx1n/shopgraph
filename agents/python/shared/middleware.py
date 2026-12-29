@@ -22,7 +22,8 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from agent_framework import (
+from shared.config import settings
+from shared.lg import (
     AgentContext,
     AgentMiddleware,
     ChatContext,
@@ -30,8 +31,6 @@ from agent_framework import (
     FunctionInvocationContext,
     FunctionMiddleware,
 )
-
-from shared.config import settings
 from shared.log_safe import log_safe
 
 logger = logging.getLogger(__name__)

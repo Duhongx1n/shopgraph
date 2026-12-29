@@ -12,12 +12,12 @@ from __future__ import annotations
 import logging
 from typing import Annotated, Any
 
-from agent_framework import tool
 from pydantic import Field
 
 from shared.context import current_user_email, current_user_role
 from shared.db import get_pool
 from shared.guardrails.roles import requires_role
+from shared.lg import tool
 from shared.log_safe import log_safe
 from shared.merchant import reads
 from shared.merchant.review_quality import assess_review, draft_response

@@ -1,7 +1,5 @@
 """Pricing & Promotions agent definition."""
 
-from agent_framework import Agent
-
 from pricing_promotions.prompts import get_system_prompt
 from pricing_promotions.tools import (
     check_bundle_eligibility,
@@ -12,6 +10,7 @@ from pricing_promotions.tools import (
 from shared.agent_factory import agent_default_options, create_chat_client
 from shared.context import current_user_role
 from shared.context_providers import ECommerceContextProvider
+from shared.lg import Agent
 from shared.middleware import build_specialist_middleware
 from shared.tools.loyalty_tools import (
     calculate_loyalty_discount,

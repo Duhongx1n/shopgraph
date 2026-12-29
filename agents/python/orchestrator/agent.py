@@ -9,7 +9,6 @@ from typing import Annotated, Any
 
 import httpx
 from a2a.client.errors import AgentCardResolutionError
-from agent_framework import Agent, tool
 from pydantic import Field
 
 from orchestrator.prompts import get_system_prompt
@@ -29,6 +28,7 @@ from shared.context_providers import ECommerceContextProvider
 from shared.factory import active_agent_registry
 from shared.http_resilience import ResilientAsyncTransport
 from shared.legacy_wire import admit_steps, normalize_steps
+from shared.lg import Agent, tool
 from shared.log_safe import log_safe
 from shared.middleware import build_specialist_middleware
 from shared.oauth.service_client import build_a2a_headers

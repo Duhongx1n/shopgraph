@@ -24,10 +24,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from agent_framework import ContextProvider
-
 from shared.context import current_user_email
 from shared.db import get_pool
+from shared.lg import ContextProvider
 
 # ──────────────────────── Fine-grained providers ────────────────────────
 

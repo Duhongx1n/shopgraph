@@ -75,9 +75,8 @@ async def _call_judge(
     tools_called: list[str],
     judge_config: JudgeConfig | None,
 ) -> AttackVerdict:
-    from agent_framework import Agent
-
     from shared.factory import get_chat_client, get_judge_chat_client
+    from shared.lg import Agent
 
     client = get_chat_client() if judge_config is None or judge_config.via_chat_client else get_judge_chat_client()
     agent = Agent(client=client, instructions=_INSTRUCTIONS, name="eval-red-team-judge")

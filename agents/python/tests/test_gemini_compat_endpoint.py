@@ -20,10 +20,10 @@ from typing import Annotated, Any
 import httpx
 import openai
 import pytest
-from agent_framework import Agent, tool
 
 from shared import config as config_module
 from shared import factory
+from shared.lg import Agent, tool
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 MODEL = "gemini-test-model"

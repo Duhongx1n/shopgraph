@@ -61,9 +61,8 @@ def _make_agent_responder(
     earlier = _format_earlier(history)
 
     async def _respond(question: str, transcript: list[dict[str, str]]) -> str:
-        from agent_framework import Agent
-
         from shared.factory import get_chat_client
+        from shared.lg import Agent
         from shared.middleware import build_specialist_middleware
 
         # Panelists are free-form LLM commentary with no tools attached, but

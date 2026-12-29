@@ -13,7 +13,10 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from agent_framework import (
+from fastapi import HTTPException
+
+from orchestrator.routes.chat import ChatRequest, chat
+from shared.lg import (
     Agent,
     BaseChatClient,
     ChatResponse,
@@ -22,9 +25,6 @@ from agent_framework import (
     FunctionInvocationLayer,
     Message,
 )
-from fastapi import HTTPException
-
-from orchestrator.routes.chat import ChatRequest, chat
 
 
 def _text_response(text: str) -> ChatResponse:

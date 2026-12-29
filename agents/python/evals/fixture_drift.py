@@ -303,7 +303,7 @@ def _compare_tools(
 
 def check_fixture(path: Path, live: dict[str, list[dict[str, Any]]]) -> tuple[list[Finding], dict[str, Any] | None]:
     """Findings for one fixture, plus the offline-corrected data if any fix applies."""
-    from agent_framework import ChatResponse, Message
+    from shared.lg import ChatResponse, Message
 
     data = json.loads(path.read_text())
     request = data.get("request", {})

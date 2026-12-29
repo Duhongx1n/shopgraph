@@ -51,7 +51,7 @@ def _history_as_maf_messages(history: list[dict] | None, user_message: str) -> l
     :class:`agent_framework.Message` objects. ``agent.run`` handles the
     rest (threading, tool-calling, context providers).
     """
-    from agent_framework import Message
+    from shared.lg import Message
 
     messages: list[Any] = []
     if history:

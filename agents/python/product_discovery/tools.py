@@ -7,12 +7,12 @@ import logging
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
-from agent_framework import tool
 from pydantic import Field
 
 from shared.agent_factory import create_embedding_client, get_embedding_model
 from shared.db import get_pool
 from shared.embedding_config import embedding_request_kwargs, verify_vector_length
+from shared.lg import tool
 from shared.log_safe import log_safe
 from shared.search import RRF_K, or_joined_tsquery
 from shared.tool_inputs import clamp_limit

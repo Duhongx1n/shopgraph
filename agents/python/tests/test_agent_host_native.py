@@ -353,9 +353,8 @@ def _llm_available() -> bool:
 @pytest.mark.skipif(not _llm_available(), reason="no LLM credentials in .env")
 async def test_native_path_against_real_llm() -> None:
     """Proves the native path produces a sensible answer against Azure/OpenAI."""
-    from agent_framework import Agent
-
     from shared.factory import get_chat_client
+    from shared.lg import Agent
 
     agent = Agent(
         get_chat_client(),
@@ -370,9 +369,8 @@ async def test_native_path_against_real_llm() -> None:
 @pytest.mark.asyncio
 @pytest.mark.skipif(not _llm_available(), reason="no LLM credentials in .env")
 async def test_native_path_streams_real_llm_output() -> None:
-    from agent_framework import Agent
-
     from shared.factory import get_chat_client
+    from shared.lg import Agent
 
     agent = Agent(
         get_chat_client(),

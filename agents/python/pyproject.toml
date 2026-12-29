@@ -1,23 +1,16 @@
 [project]
 name = "e-commerce-agents"
 version = "1.5.0"
-description = "E-Commerce Multi-Agent Platform built with Microsoft Agent Framework"
+description = "E-Commerce Multi-Agent Platform built with LangGraph"
 requires-python = ">=3.12"
 dependencies = [
-    # Microsoft Agent Framework — pinned to the latest stable release of
-    # each package actually used. Depend on agent-framework-core directly
-    # (not the agent-framework meta-package's [all] extra) — [all] pulls in
-    # provider integrations that are still pre-release-only and make the
-    # resolution unsatisfiable without --prerelease=allow. orchestrations is
-    # a direct dependency because orchestrator/handoff.py imports
-    # HandoffBuilder from it. agent-framework-a2a/devui are not used: the A2A 1.0
-    # server (shared/a2a_server.py) is a custom executor on the official a2a-sdk,
-    # so the messages a specialist's model sees, and every replay-fixture hash,
-    # do not change.
-    "agent-framework-anthropic==1.0.0b261112",
-    "agent-framework-core==1.26.0",
-    "agent-framework-openai==1.18.2",
-    "agent-framework-orchestrations==1.4.2",
+    # LangGraph & LangChain core orchestration stack
+    "langgraph>=0.4",
+    "langgraph-checkpoint-postgres>=2.0",
+    "langchain-core>=0.3",
+    "langchain-openai>=0.3",
+    "psycopg[binary,pool]>=3.2",
+    "anthropic>=0.45",
     # Web
     "fastapi>=0.115",
     "uvicorn>=0.34",

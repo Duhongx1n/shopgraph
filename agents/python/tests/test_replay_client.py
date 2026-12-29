@@ -17,8 +17,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_framework import Agent, ChatResponse, Content, Message, tool
 
+from shared.lg import Agent, ChatResponse, Content, Message, tool
 from shared.replay_client import ReplayChatClient, ReplayFixtureMissingError, _canonical_request, _request_hash
 
 

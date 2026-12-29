@@ -23,7 +23,10 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 
-from agent_framework import (
+from shared.config import settings
+from shared.guardrails.flags import current_guardrail_flags
+from shared.guardrails.sanitize import contains_injection_markers
+from shared.lg import (
     ChatContext,
     ChatMiddleware,
     ChatResponse,
@@ -32,10 +35,6 @@ from agent_framework import (
     Message,
     ResponseStream,
 )
-
-from shared.config import settings
-from shared.guardrails.flags import current_guardrail_flags
-from shared.guardrails.sanitize import contains_injection_markers
 
 logger = logging.getLogger(__name__)
 

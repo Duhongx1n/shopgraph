@@ -57,7 +57,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
-from agent_framework import (
+from shared.config import settings
+from shared.context import current_agent_model
+from shared.cost import estimate_cost
+from shared.lg import (
     ChatContext,
     ChatMiddleware,
     ChatResponse,
@@ -66,10 +69,6 @@ from agent_framework import (
     Message,
     ResponseStream,
 )
-
-from shared.config import settings
-from shared.context import current_agent_model
-from shared.cost import estimate_cost
 from shared.metrics import record_llm_turn_cost, record_would_block
 
 logger = logging.getLogger(__name__)

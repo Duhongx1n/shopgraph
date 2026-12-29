@@ -80,7 +80,7 @@ def test_endpoint_and_deployment_still_required(monkeypatch: pytest.MonkeyPatch,
 
 
 async def test_chat_client_sends_bearer_token_and_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    from agent_framework import Message
+    from shared.lg import Message
 
     fake = FakeCredential()
     _configure(monkeypatch, AZURE_OPENAI_AUTH="identity", AZURE_OPENAI_KEY="should-never-be-sent")

@@ -118,7 +118,7 @@ async def test_chat_does_not_create_hitl_request_for_completed_tool_mode_run(
     """Sanity check that _link_run_artifacts is a true no-op for the
     overwhelmingly common case — a plain "tool" mode turn must not leave
     any hitl_requests/checkpoint linkage behind."""
-    from agent_framework import (
+    from shared.lg import (
         Agent,
         BaseChatClient,
         ChatResponse,
@@ -263,7 +263,8 @@ async def test_stream_run_frame_reports_no_pause_for_an_ordinary_turn(
     could not tell "this run did not pause" from "this run's id never
     arrived", and would have to poll /runs to find out.
     """
-    from agent_framework import (
+    from orchestrator.routes.chat import ChatRequest, chat_stream
+    from shared.lg import (
         Agent,
         BaseChatClient,
         ChatResponse,
@@ -272,8 +273,6 @@ async def test_stream_run_frame_reports_no_pause_for_an_ordinary_turn(
         FunctionInvocationLayer,
         Message,
     )
-
-    from orchestrator.routes.chat import ChatRequest, chat_stream
 
     class _ScriptedClient(FunctionInvocationLayer, BaseChatClient):
         def __init__(self, *responses: ChatResponse) -> None:

@@ -57,7 +57,7 @@ def test_get_chat_client_uses_openai_when_provider_is_openai(monkeypatch) -> Non
         LLM_MODEL="gpt-4.1",
     )
     client = factory.get_chat_client()
-    from agent_framework.openai import OpenAIChatClient
+    from shared.lg import OpenAIChatClient
 
     assert isinstance(client, OpenAIChatClient)
 
@@ -75,7 +75,7 @@ def test_get_chat_client_honors_llm_base_url_override(monkeypatch) -> None:
         LLM_BASE_URL="http://localhost:11434/v1",
     )
     client = factory.get_chat_client()
-    from agent_framework.openai import OpenAIChatClient
+    from shared.lg import OpenAIChatClient
 
     assert isinstance(client, OpenAIChatClient)
     assert client.base_url == "http://localhost:11434/v1"
@@ -207,7 +207,7 @@ def test_get_checkpoint_storage_file_backend(monkeypatch, tmp_path) -> None:
         MAF_CHECKPOINT_DIR=str(tmp_path / "checkpoints"),
     )
     storage = factory.get_checkpoint_storage()
-    from agent_framework import FileCheckpointStorage
+    from shared.lg import FileCheckpointStorage
 
     assert isinstance(storage, FileCheckpointStorage)
     assert (tmp_path / "checkpoints").is_dir()
@@ -216,7 +216,7 @@ def test_get_checkpoint_storage_file_backend(monkeypatch, tmp_path) -> None:
 def test_get_checkpoint_storage_memory_backend(monkeypatch) -> None:
     factory = _reload_with_env(monkeypatch, MAF_CHECKPOINT_BACKEND="memory")
     storage = factory.get_checkpoint_storage()
-    from agent_framework import InMemoryCheckpointStorage
+    from shared.lg import InMemoryCheckpointStorage
 
     assert isinstance(storage, InMemoryCheckpointStorage)
 

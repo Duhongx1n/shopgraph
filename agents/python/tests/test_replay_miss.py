@@ -21,7 +21,6 @@ from typing import Any
 
 import httpx
 import pytest
-from agent_framework import Agent, ChatResponse, Content, Message
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
@@ -37,6 +36,7 @@ from shared.context import (
     current_user_role,
 )
 from shared.demo_manifest import load_manifest
+from shared.lg import Agent, ChatResponse, Content, Message
 from shared.replay_client import ReplayChatClient, ReplayFixtureMissingError
 from shared.replay_miss import (
     DEFAULT_MISS_MESSAGE,

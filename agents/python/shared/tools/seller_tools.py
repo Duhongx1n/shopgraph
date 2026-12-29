@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from agent_framework import tool
 from pydantic import Field
 
 from shared.context import current_user_email
 from shared.db import get_pool
 from shared.guardrails.roles import requires_role
+from shared.lg import tool
 from shared.tool_inputs import clamp_limit
 
 

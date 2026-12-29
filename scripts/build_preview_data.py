@@ -71,8 +71,8 @@ MODES: list[dict[str, Any]] = [
     {
         "name": "handoff",
         "label": "Handoff Mesh",
-        "description": "MAF HandoffBuilder mesh: the orchestrator mechanically hands control to a specialist and "
-        "back, instead of the LLM deciding per-turn via a tool call.",
+        "description": "LangGraph StateGraph handoff mesh: the orchestrator transfers control to a specialist "
+        "and back via Command(goto=...).",
         "capabilities": {"streams": True, "supports_hitl": False, "supports_checkpoints": False, "is_graph": True},
         "default": False,
         "graph": None,

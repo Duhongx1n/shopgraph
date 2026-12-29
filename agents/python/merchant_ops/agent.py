@@ -1,12 +1,11 @@
 """Merchant-ops agent definition (#298): explains and orders merchant proposals, triages reviews."""
 
-from agent_framework import Agent
-
 from merchant_ops.prompts import get_system_prompt
 from merchant_ops.tools import MERCHANT_OPS_TOOLS
 from shared.agent_factory import agent_default_options, create_chat_client
 from shared.context import current_user_role
 from shared.context_providers import ECommerceContextProvider
+from shared.lg import Agent
 from shared.middleware import build_specialist_middleware
 
 AGENT_TOOLS = MERCHANT_OPS_TOOLS

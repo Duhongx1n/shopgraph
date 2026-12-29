@@ -107,12 +107,11 @@ class _RaisingAgent:
 
 
 async def _judge_with(monkeypatch: pytest.MonkeyPatch, error: Exception) -> JudgeVerdict:
-    import agent_framework
-
     import shared.factory as factory
+    import shared.lg as lg
 
     _RaisingAgent.error = error
-    monkeypatch.setattr(agent_framework, "Agent", _RaisingAgent)
+    monkeypatch.setattr(lg, "Agent", _RaisingAgent)
     monkeypatch.setattr(factory, "get_chat_client", lambda: object())
     return await llm_judge._call_judge("q", "a", ["name"], None)
 

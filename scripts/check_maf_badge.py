@@ -21,6 +21,8 @@ PYPROJECT = REPO_ROOT / "agents" / "python" / "pyproject.toml"
 
 _PIN = re.compile(r"""["']agent-framework-core==([0-9][^"'\s]*)["']""")
 _BADGE = re.compile(r"\[!\[MAF[^\]]*\]\(https://img\.shields\.io/badge/Microsoft%20Agent%20Framework-([^-)]+)-")
+_LG_DEP = re.compile(r"""["']langgraph[><=~!]+([0-9][^"'\s]*)["']""")
+_LG_BADGE = re.compile(r"\[!\[LangGraph[^\]]*\]\(https://img\.shields\.io/badge/LangGraph-([^-)]+)-")
 
 
 def pinned_version(pyproject_text: str) -> str | None:
@@ -35,6 +37,10 @@ def badge_version(readme_text: str) -> str | None:
 
 def check(readme_text: str, pyproject_text: str) -> list[str]:
     """Return a list of problems; empty means the badge matches the pin."""
+    if "agent-framework-core" not in pyproject_text and _LG_DEP.search(pyproject_text):
+        if _LG_BADGE.search(readme_text) is None:
+            return ["README.md has no LangGraph badge (![LangGraph ...](.../LangGraph-<version>-...))"]
+        return []
     pinned = pinned_version(pyproject_text)
     shown = badge_version(readme_text)
     problems: list[str] = []

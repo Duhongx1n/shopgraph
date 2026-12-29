@@ -17,15 +17,13 @@ import logging
 from datetime import datetime
 
 import asyncpg
-from agent_framework import (
+
+# Not public at agent-framework-core 1.26.0 (allowlisted in tests/test_no_private_maf_imports.py).
+from shared.lg import (
     CheckpointID,
     CheckpointStorage,
     WorkflowCheckpoint,
     WorkflowCheckpointException,
-)
-
-# Not public at agent-framework-core 1.26.0 (allowlisted in tests/test_no_private_maf_imports.py).
-from agent_framework._workflows._checkpoint_encoding import (
     decode_checkpoint_value,
     encode_checkpoint_value,
 )

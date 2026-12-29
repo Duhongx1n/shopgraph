@@ -18,8 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from agent_framework import Message
-from agent_framework.anthropic import AnthropicClient
+from shared.lg import AnthropicClient, Message
 
 # Matches the .NET stack's ChatClientFactory.AnthropicDefaultMaxOutputTokens.
 ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS = 4096

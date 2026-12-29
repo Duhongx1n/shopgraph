@@ -16,11 +16,11 @@ from pathlib import Path
 
 import pytest
 import yaml
-from agent_framework.openai import OpenAIChatClient, OpenAIChatCompletionClient
 
 from shared import config as config_module
 from shared import factory, prompt_loader
 from shared.context import current_agent_model
+from shared.lg import OpenAIChatClient, OpenAIChatCompletionClient
 from shared.prompt_loader import PROMPTS_DIR, load_model_override, load_prompt, validate_model_overrides
 from shared.run_usage import configured_model_name
 

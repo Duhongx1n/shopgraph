@@ -30,7 +30,6 @@ from typing import Any
 from urllib.parse import urlparse
 
 import openai
-from agent_framework.openai import OpenAIChatClient, OpenAIChatCompletionClient
 
 from shared.azure_auth import azure_credential, azure_token_provider
 from shared.config import settings
@@ -45,6 +44,7 @@ from shared.embedding_config import (
     verify_vector_length,
 )
 from shared.gateway_headers import attach_to_maf_client, install_gateway_headers
+from shared.lg import OpenAIChatClient, OpenAIChatCompletionClient
 from shared.opt_in import OPT_IN_SPECIALISTS
 from shared.prompt_loader import ModelOverride, load_model_override
 
@@ -518,13 +518,13 @@ def get_checkpoint_storage(*, pool: Any = None) -> Any:
     backend = settings.MAF_CHECKPOINT_BACKEND.lower()
 
     if backend == "file":
-        from agent_framework import FileCheckpointStorage
+        from shared.lg import FileCheckpointStorage
 
         Path(settings.MAF_CHECKPOINT_DIR).mkdir(parents=True, exist_ok=True)
         return FileCheckpointStorage(settings.MAF_CHECKPOINT_DIR)
 
     if backend == "memory":
-        from agent_framework import InMemoryCheckpointStorage
+        from shared.lg import InMemoryCheckpointStorage
 
         return InMemoryCheckpointStorage()
 

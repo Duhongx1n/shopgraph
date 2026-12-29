@@ -19,7 +19,12 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from agent_framework import (
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+
+from orchestrator.routes import optional_auth, router
+from shared.context import current_user_email, current_user_role
+from shared.lg import (
     Agent,
     BaseChatClient,
     ChatResponse,
@@ -28,11 +33,6 @@ from agent_framework import (
     FunctionInvocationLayer,
     Message,
 )
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-
-from orchestrator.routes import optional_auth, router
-from shared.context import current_user_email, current_user_role
 
 
 def _text_response(text: str) -> ChatResponse:

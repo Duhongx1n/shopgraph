@@ -49,12 +49,12 @@ class HandoffMode:
     name = "handoff"
     label = "Handoff Mesh"
     description = (
-        "MAF HandoffBuilder mesh: the orchestrator mechanically hands control to a specialist "
-        "and back, instead of the LLM deciding per-turn via a tool call."
+        "LangGraph StateGraph handoff mesh: the orchestrator transfers control to a specialist "
+        "and back via Command(goto=...)."
     )
     capabilities = ModeCapabilities(
         streams=True,
-        supports_hitl=False,  # neither shared/hitl.py nor an in-workflow gate is wired into this mesh
+        supports_hitl=False,
         supports_checkpoints=False,
         is_graph=True,
     )

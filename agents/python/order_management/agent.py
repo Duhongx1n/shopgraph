@@ -1,7 +1,5 @@
 """Order Management agent definition."""
 
-from agent_framework import Agent
-
 from order_management.prompts import get_system_prompt
 from order_management.tools import (
     cancel_order,
@@ -13,6 +11,7 @@ from order_management.tools import (
 from shared.agent_factory import agent_default_options, create_chat_client
 from shared.context import current_user_role
 from shared.context_providers import ECommerceContextProvider
+from shared.lg import Agent
 from shared.middleware import build_specialist_middleware
 from shared.tools.cart_tools import (
     add_to_cart,

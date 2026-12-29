@@ -1,7 +1,5 @@
 """Review & Sentiment agent definition."""
 
-from agent_framework import Agent
-
 from review_sentiment.prompts import get_system_prompt
 from review_sentiment.tools import (
     analyze_sentiment,
@@ -16,6 +14,7 @@ from review_sentiment.tools import (
 from shared.agent_factory import agent_default_options, create_chat_client
 from shared.context import current_user_role
 from shared.context_providers import ECommerceContextProvider
+from shared.lg import Agent
 from shared.middleware import build_specialist_middleware
 from shared.tools.memory_tools import recall_memories, store_memory
 from shared.tools.product_lookup_tools import find_product_by_name

@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import Annotated
 
 import asyncpg
-from agent_framework import tool
 from pydantic import Field
 
 from shared.context import current_user_email, current_user_role
 from shared.db import get_pool
 from shared.guardrails.roles import requires_role
+from shared.lg import tool
 
 
 @tool(name="get_product_reviews", description="Get paginated reviews for a product with sorting options.")

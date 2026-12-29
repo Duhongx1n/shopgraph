@@ -1,22 +1,19 @@
-digraph Workflow {
-  rankdir=TD;
-  node [shape=box, style=filled, fillcolor=lightblue];
-  edge [color=black, arrowhead=vee];
-
-  "fan-out" [fillcolor=lightgreen, label="fan-out\n(Start)"];
-  "reviews" [label="reviews"];
-  "stock" [label="stock"];
-  "price-history" [label="price-history"];
-  "merge-and-ship" [label="merge-and-ship"];
-  "synthesis" [label="synthesis"];
-
-  "fan_in::merge-and-ship::1faab8f0" [shape=ellipse, fillcolor=lightgoldenrod, label="fan-in"];
-  "price-history" -> "fan_in::merge-and-ship::1faab8f0";
-  "reviews" -> "fan_in::merge-and-ship::1faab8f0";
-  "stock" -> "fan_in::merge-and-ship::1faab8f0";
-  "fan_in::merge-and-ship::1faab8f0" -> "merge-and-ship";
-  "fan-out" -> "reviews";
-  "fan-out" -> "stock";
-  "fan-out" -> "price-history";
+digraph "pre-purchase" {
+  "__end__";
+  "__start__";
+  "fan-out";
+  "merge-and-ship";
+  "price-history";
+  "reviews";
+  "stock";
+  "synthesis";
+  "__start__" -> "fan-out";
+  "fan-out" -> "price-history" [style="dashed"];
+  "fan-out" -> "reviews" [style="dashed"];
+  "fan-out" -> "stock" [style="dashed"];
   "merge-and-ship" -> "synthesis";
+  "price-history" -> "merge-and-ship";
+  "reviews" -> "merge-and-ship";
+  "stock" -> "merge-and-ship";
+  "synthesis" -> "__end__";
 }

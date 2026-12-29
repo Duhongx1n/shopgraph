@@ -17,7 +17,6 @@ from typing import Any
 import asyncpg
 import pytest
 import pytest_asyncio
-from agent_framework import Agent, tool
 
 import order_management.tools  # noqa: F401  (registers the real pre-park checks)
 import shared.config as shared_config
@@ -26,6 +25,7 @@ from shared import customer_confirmation as cc
 from shared.agent_host import _run_agent_native, park_pending_approvals
 from shared.context import current_session_id, current_user_email, current_user_role
 from shared.hitl import HITLFunctionMiddleware
+from shared.lg import Agent, tool
 from tests.test_orchestration_modes import _ScriptedClient, _text_response
 from tests.test_tool_approval_park import _call
 

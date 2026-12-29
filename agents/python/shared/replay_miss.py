@@ -25,8 +25,7 @@ from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from typing import Any
 
-from agent_framework import FunctionInvocationContext, FunctionMiddleware, MiddlewareTermination
-
+from shared.lg import FunctionInvocationContext, FunctionMiddleware, MiddlewareTermination
 from shared.replay_client import ReplayFixtureMissingError
 
 logger = logging.getLogger(__name__)

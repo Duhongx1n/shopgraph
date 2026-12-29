@@ -26,9 +26,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from agent_framework import AgentSession, HistoryProvider, Message, Role
-
 from shared import config as _config
+from shared.lg import AgentSession, HistoryProvider, Message, Role
 
 logger = logging.getLogger(__name__)
 

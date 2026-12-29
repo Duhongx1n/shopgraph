@@ -16,13 +16,13 @@ from typing import Any
 import asyncpg
 import pytest
 import pytest_asyncio
-from agent_framework import Agent, ChatResponse, Content, Message, tool
 
 import shared.db as shared_db
 from shared.agent_host import _run_agent_native, _run_agent_native_stream, park_pending_approvals
 from shared.agent_observability import STEP_MIDDLEWARE
 from shared.context import current_session_id, current_user_email
 from shared.hitl import HITLFunctionMiddleware, park_gated_call, parked_reply
+from shared.lg import Agent, ChatResponse, Content, Message, tool
 from tests.test_orchestration_modes import _ScriptedClient, _text_response
 
 EMAIL = "jack.anderson@gmail.com"

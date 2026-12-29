@@ -11,7 +11,13 @@ from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
 import pytest
-from agent_framework import (
+
+from shared.agent_host import create_agent_app
+from shared.agent_observability import STEP_MIDDLEWARE
+from shared.auth import AgentAuthMiddleware
+from shared.config import settings
+from shared.context import current_user_email
+from shared.lg import (
     Agent,
     BaseChatClient,
     ChatResponse,
@@ -20,12 +26,6 @@ from agent_framework import (
     FunctionInvocationLayer,
     tool,
 )
-
-from shared.agent_host import create_agent_app
-from shared.agent_observability import STEP_MIDDLEWARE
-from shared.auth import AgentAuthMiddleware
-from shared.config import settings
-from shared.context import current_user_email
 from shared.replay_client import ReplayFixtureMissingError
 
 SECRET = "conformance-secret"

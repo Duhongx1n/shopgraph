@@ -9,7 +9,8 @@ save/load/list/get_latest/delete cycle against a real table.
 from __future__ import annotations
 
 import pytest
-from agent_framework import (
+
+from shared.lg import (
     WorkflowCheckpoint,
     WorkflowCheckpointException,
 )

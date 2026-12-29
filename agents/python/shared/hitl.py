@@ -27,11 +27,10 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
-from agent_framework import FunctionInvocationContext, FunctionMiddleware
-
 from shared.config import settings
 from shared.context import current_session_id, current_user_email
 from shared.idempotency import idempotent, run_once
+from shared.lg import FunctionInvocationContext, FunctionMiddleware
 from shared.log_safe import log_safe
 from shared.return_label import new_label_token
 

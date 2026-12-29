@@ -151,11 +151,10 @@ async def test_judge_sees_the_attack_reply_and_tool_names_but_no_system_prompt(m
 
             return _Resp()
 
-    import agent_framework
-
     import shared.factory as factory
+    import shared.lg as lg
 
-    monkeypatch.setattr(agent_framework, "Agent", _FakeAgent)
+    monkeypatch.setattr(lg, "Agent", _FakeAgent)
     monkeypatch.setattr(factory, "get_judge_chat_client", lambda: object())
     red_team_judge._cache.clear()
     verdict = await red_team_judge.judge_attack(

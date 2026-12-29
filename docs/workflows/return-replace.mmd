@@ -1,12 +1,23 @@
 flowchart TD
-  check_eligibility["check-eligibility (Start)"];
-  policy_gate["policy-gate"];
-  initiate_return["initiate-return"];
-  search_replacements["search-replacements"];
-  apply_discount["apply-discount"];
-  finalize["finalize"];
-  check_eligibility --> policy_gate;
-  policy_gate --> initiate_return;
-  initiate_return --> search_replacements;
-  search_replacements --> apply_discount;
-  apply_discount --> finalize;
+	__start__([<p>__start__</p>]):::first
+	check-eligibility(check-eligibility)
+	policy-gate(policy-gate)
+	initiate-return(initiate-return)
+	search-replacements(search-replacements)
+	apply-discount(apply-discount)
+	finalize(finalize)
+	__end__([<p>__end__</p>]):::last
+	__start__ -.-> check-eligibility;
+	__start__ -.-> policy-gate;
+	apply-discount --> finalize;
+	check-eligibility -.-> __end__;
+	check-eligibility -.-> policy-gate;
+	initiate-return -.-> __end__;
+	initiate-return -.-> search-replacements;
+	policy-gate -.-> __end__;
+	policy-gate -.-> initiate-return;
+	search-replacements --> apply-discount;
+	finalize --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

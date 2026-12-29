@@ -215,7 +215,7 @@ async def test_streaming_turn_accumulates_via_result_hook() -> None:
     stream_result_hook, since a streamed ChatResponse's usage isn't known
     until the stream is fully consumed (mirrors GroundingVerificationMiddleware's
     stream_result_hooks usage in shared/grounding/middleware.py)."""
-    from agent_framework import ResponseStream
+    from shared.lg import ResponseStream
 
     reset_run_cost()
     mw = CostBudgetMiddleware()

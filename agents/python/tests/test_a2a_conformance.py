@@ -667,10 +667,9 @@ async def test_the_public_card_hides_tools_the_least_privileged_role_cannot_call
     """The card is served unauthenticated; ``requires_role`` is the source of truth for who may call a tool."""
     from typing import Annotated
 
-    from agent_framework import Agent, tool
-
     from shared.a2a_server import build_agent_card
     from shared.guardrails.roles import requires_role
+    from shared.lg import Agent, tool
     from tests.a2a_support import ScriptedModel
 
     @tool(name="open_tool", description="Anyone signed in.")

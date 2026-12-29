@@ -15,13 +15,13 @@ from typing import Any
 
 import httpx
 import pytest
-from agent_framework import Agent, ChatResponse, Content, Message
 
 from orchestrator.modes.base import RunContext
 from orchestrator.modes.group_chat_mode import GroupChatMode
 from orchestrator.modes.handoff_mode import HandoffMode
 from orchestrator.modes.workflow_mode import PrePurchaseMode, ReturnReplaceMode
 from orchestrator.routes.orchestration import CompareRequest, compare_modes
+from shared.lg import Agent, ChatResponse, Content, Message
 from shared.run_usage import tokens_from_usage, zero_usage
 from tests.test_handoff_orchestration import _StubTransport, stub_transport  # noqa: F401
 from tests.test_orchestration_modes import _ScriptedClient, _text_response

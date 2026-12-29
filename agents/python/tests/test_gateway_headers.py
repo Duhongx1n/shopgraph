@@ -14,12 +14,11 @@ from typing import Any
 import httpx
 import httpx2
 import pytest
-from agent_framework import Content, Message
-from agent_framework.openai import OpenAIChatClient, OpenAIChatCompletionClient
 
 from shared import config as config_module
 from shared import embedding_config, factory, gateway_headers
 from shared.context import current_agent_name, current_eval_run_id, current_run_id
+from shared.lg import Content, Message, OpenAIChatClient, OpenAIChatCompletionClient
 from shared.replay_client import _canonical_request, _request_hash
 
 GATEWAY = ("x-agent-name", "x-run-id", "x-eval-run-id")

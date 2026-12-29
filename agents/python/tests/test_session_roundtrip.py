@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_framework import AgentSession, Message
 
+from shared.lg import AgentSession, Message
 from shared.session import (
     FileSessionHistoryProvider,
     InMemorySessionHistoryProvider,

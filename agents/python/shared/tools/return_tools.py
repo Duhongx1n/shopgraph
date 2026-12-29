@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from agent_framework import tool
 from pydantic import Field, ValidationError
 
 from shared.context import current_user_email
@@ -18,6 +17,7 @@ from shared.gate_rules import (
 )
 from shared.guardrails.roles import requires_role
 from shared.idempotency import idempotent
+from shared.lg import tool
 from shared.park_prechecks import NOT_SUBMITTED, ORDER_NOT_FOUND, RETURN_NOT_FOUND, owned_order, precheck, valid_uuid
 from shared.return_label import new_label_token
 from shared.tool_inputs import (

@@ -14,12 +14,12 @@ from typing import Any
 import asyncpg
 import pytest
 import pytest_asyncio
-from agent_framework import Agent, ChatResponse, Content, Message
 
 import shared.db as shared_db
 import shared.park_prechecks as park_prechecks
 from shared.agent_host import _run_agent_native
 from shared.context import current_session_id, current_user_email, current_user_role
+from shared.lg import Agent, ChatResponse, Content, Message
 from tests.test_orchestration_modes import _ScriptedClient, _text_response
 
 CUSTOMER = "jack.anderson@gmail.com"

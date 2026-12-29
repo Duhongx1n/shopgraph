@@ -21,11 +21,11 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
+from shared.function_results import unwrap_function_result
+
 # Imported from the concrete submodule, matching shared/agent_observability.py:
 # the agent-framework v1.0 beta ships an empty top-level __init__.
-from agent_framework import FunctionInvocationContext, FunctionMiddleware
-
-from shared.function_results import unwrap_function_result
+from shared.lg import FunctionInvocationContext, FunctionMiddleware
 
 
 @dataclass(frozen=True)

@@ -1,200 +1,54 @@
-"""Pre-Purchase Research Workflow — MAF Concurrent orchestration.
+"""Pre-Purchase Research Workflow — LangGraph parallel Fan-out / Fan-in ``StateGraph``.
 
-Runs three parallel data-gathering tool calls (reviews, stock, price
-history), fans the results into a sequential shipping estimate that
-depends on stock, then synthesizes a final recommendation.
-
-Refactored from a custom ``asyncio.gather`` state machine to a MAF
-``WorkflowBuilder`` with ``add_fan_out_edges`` + ``add_fan_in_edges``
-per ``plans/refactor/08-pre-purchase-concurrent.md``. The public API —
-class, dataclass, and ``execute(state) -> state`` signature — is
-preserved so callers don't need to change.
+Uses ``langgraph.types.Send`` to dispatch three parallel data-gathering nodes
+(``reviews``, ``stock``, ``price-history``), fans their results into a
+sequential ``merge-and-ship`` node, then synthesizes a final recommendation.
 """
 
 from __future__ import annotations
 
 import logging
+import operator
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any, TypedDict
 
-from agent_framework import Executor, WorkflowBuilder, WorkflowContext, handler
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
 
+from shared.lg import WorkflowEvent
 from shared.log_safe import log_safe
 
 logger = logging.getLogger(__name__)
 
-
-# The shopper reads these names in "I could not check: ..."; the state keys are internal.
 _READABLE = {"reviews": "reviews", "stock": "stock", "price_history": "price history", "shipping": "shipping"}
 
 
 @dataclass
 class ResearchState:
-    """Carries the in-flight workflow state from executor to executor."""
+    """Carries the in-flight workflow state across LangGraph nodes."""
 
     product_id: str
     user_region: str = "east"
 
-    # Populated by fan-out executors
     reviews: dict = field(default_factory=dict)
     stock: dict = field(default_factory=dict)
     price_history: dict = field(default_factory=dict)
     shipping: dict = field(default_factory=dict)
 
-    # Final output
     recommendation: str = ""
     completed_steps: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
 
-# ─────────────────────── Executors ───────────────────────
-
-
-class _FanOutExecutor(Executor):
-    """Start node — broadcasts the initial state to the three gatherers."""
-
-    def __init__(self) -> None:
-        super().__init__(id="fan-out")
-
-    @handler
-    async def run(self, state: ResearchState, ctx: WorkflowContext[ResearchState]) -> None:
-        await ctx.send_message(state)
-
-
-class _ReviewsExecutor(Executor):
-    """Calls analyze_sentiment and attaches reviews to state."""
-
-    def __init__(self, tools: dict[str, Any]) -> None:
-        super().__init__(id="reviews")
-        self._tools = tools
-
-    @handler
-    async def run(self, state: ResearchState, ctx: WorkflowContext[ResearchState]) -> None:
-        fn = self._tools.get("analyze_sentiment")
-        if fn is None:
-            # A missing tool used to be a silent no-op: no error, no log, no entry
-            # in completed_steps — indistinguishable from a tool that ran and found
-            # nothing. That is how this workflow shipped answering from half its
-            # inputs while looking healthy.
-            state.errors.append("reviews: tool 'analyze_sentiment' is not registered")
-            logger.warning("pre_purchase.tool_missing name=analyze_sentiment")
-        else:
-            try:
-                state.reviews = await fn(product_id=state.product_id)
-                state.completed_steps.append("reviews")
-            except Exception as exc:
-                state.errors.append(f"reviews: {exc}")
-                logger.warning("pre_purchase.step_failed name=reviews error=%s", log_safe(exc))
-        await ctx.send_message(state)
-
-
-class _StockExecutor(Executor):
-    """Calls check_stock."""
-
-    def __init__(self, tools: dict[str, Any]) -> None:
-        super().__init__(id="stock")
-        self._tools = tools
-
-    @handler
-    async def run(self, state: ResearchState, ctx: WorkflowContext[ResearchState]) -> None:
-        fn = self._tools.get("check_stock")
-        if fn is None:
-            state.errors.append("stock: tool 'check_stock' is not registered")
-            logger.warning("pre_purchase.tool_missing name=check_stock")
-        else:
-            try:
-                state.stock = await fn(product_id=state.product_id)
-                state.completed_steps.append("stock")
-            except Exception as exc:
-                state.errors.append(f"stock: {exc}")
-                logger.warning("pre_purchase.step_failed name=stock error=%s", log_safe(exc))
-        await ctx.send_message(state)
-
-
-class _PriceHistoryExecutor(Executor):
-    """Calls get_price_history over the last 90 days."""
-
-    def __init__(self, tools: dict[str, Any]) -> None:
-        super().__init__(id="price-history")
-        self._tools = tools
-
-    @handler
-    async def run(self, state: ResearchState, ctx: WorkflowContext[ResearchState]) -> None:
-        fn = self._tools.get("get_price_history")
-        if fn is None:
-            state.errors.append("price_history: tool 'get_price_history' is not registered")
-            logger.warning("pre_purchase.tool_missing name=get_price_history")
-        else:
-            try:
-                state.price_history = await fn(product_id=state.product_id, days=90)
-                state.completed_steps.append("price_history")
-            except Exception as exc:
-                state.errors.append(f"price_history: {exc}")
-                logger.warning("pre_purchase.step_failed name=price_history error=%s", log_safe(exc))
-        await ctx.send_message(state)
-
-
-class _MergeAndShipExecutor(Executor):
-    """Fan-in barrier: merges the three parallel state snapshots and,
-    if stock is confirmed, runs the shipping estimate sequentially."""
-
-    def __init__(self, tools: dict[str, Any]) -> None:
-        super().__init__(id="merge-and-ship")
-        self._tools = tools
-
-    @handler
-    async def run(
-        self,
-        inputs: list[ResearchState],
-        ctx: WorkflowContext[ResearchState],
-    ) -> None:
-        merged = _merge_states(inputs)
-
-        if not merged.stock.get("in_stock"):
-            # Not an error: shipping an out-of-stock item has nothing to estimate.
-            # Recorded so a reader can tell "we did not check" from "we checked and
-            # found nothing", which the recommendation text cannot distinguish.
-            merged.errors.append("shipping: skipped, product is out of stock")
-        else:
-            fn = self._tools.get("estimate_shipping")
-            if fn is None:
-                merged.errors.append("shipping: tool 'estimate_shipping' is not registered")
-                logger.warning("pre_purchase.tool_missing name=estimate_shipping")
-            else:
-                try:
-                    merged.shipping = await fn(
-                        product_id=merged.product_id,
-                        destination_region=merged.user_region,
-                    )
-                    merged.completed_steps.append("shipping")
-                except Exception as exc:
-                    merged.errors.append(f"shipping: {exc}")
-                    logger.warning("pre_purchase.step_failed name=shipping error=%s", log_safe(exc))
-
-        await ctx.send_message(merged)
-
-
-class _SynthesisExecutor(Executor):
-    """Terminal node — builds the recommendation string and yields it."""
-
-    def __init__(self) -> None:
-        super().__init__(id="synthesis")
-
-    @handler
-    async def run(
-        self,
-        state: ResearchState,
-        ctx: WorkflowContext[None, ResearchState],
-    ) -> None:
-        state.recommendation = _build_recommendation(state)
-        await ctx.yield_output(state)
-
-
-# ─────────────────────── Helpers ───────────────────────
+class _LGPrePurchaseState(TypedDict, total=False):
+    product_id: str
+    user_region: str
+    partials: Annotated[list[ResearchState], operator.add]
+    merged: ResearchState | None
 
 
 def _merge_states(inputs: list[ResearchState]) -> ResearchState:
-    """Combine three partial ResearchStates into one."""
     merged = ResearchState(product_id=inputs[0].product_id, user_region=inputs[0].user_region)
     for partial in inputs:
         if partial.reviews:
@@ -213,11 +67,6 @@ def _merge_states(inputs: list[ResearchState]) -> ResearchState:
 def _build_recommendation(state: ResearchState) -> str:
     parts: list[str] = []
 
-    # Key names come from the TOOLS, which are the contract. This block read
-    # `sentiment` and `total_reviews`; analyze_sentiment returns
-    # `overall_sentiment` and `average_rating`. Because every line here is
-    # guard-claused, the mismatch produced no error — just a permanently
-    # missing line, on every run, since the workflow was written.
     if state.reviews.get("overall_sentiment"):
         rating = state.reviews.get("average_rating")
         detail = f" ({rating}/5 avg)" if rating else ""
@@ -233,8 +82,6 @@ def _build_recommendation(state: ResearchState) -> str:
     elif state.price_history.get("trend"):
         parts.append(f"Price trend: {state.price_history['trend']}")
 
-    # Same again: estimate_shipping returns `shipping_options`, not `options`,
-    # and each entry carries `delivery_window` rather than `days`.
     if state.shipping.get("shipping_options"):
         cheapest = min(
             state.shipping["shipping_options"],
@@ -246,26 +93,8 @@ def _build_recommendation(state: ResearchState) -> str:
     if not parts:
         return "Insufficient data for recommendation"
 
-    # One line per signal, as a markdown list: the chat renders it, and a single pipe-joined line read as a log.
     recommendation = "\n".join(f"- {part}" for part in parts)
 
-    # Say what could not be checked.
-    #
-    # Every line above is guard-claused on its data being present, which is
-    # correct — but it means a probe that failed and a probe that found nothing
-    # produce the same output: silence. This workflow shipped returning
-    # "Stock: 348 units available | Price trend: stable" from a four-executor
-    # fan-out, and nothing in the answer said the other two had not run.
-    #
-    # A short answer that admits what is missing is honest. One that quietly
-    # omits it is the actual user-facing harm, because it reads as a complete
-    # picture.
-    # Checked against the DATA, not completed_steps. A probe can run to
-    # completion and still return nothing usable — an empty dict, or a payload
-    # without the one key the line above needs — and `completed_steps` records
-    # only that it ran. Keying the caveat off that produced the original defect
-    # in a subtler form: all four steps "completed", two contributed nothing,
-    # and the answer was still a confident 48 characters with no caveat.
     contributed = {
         "reviews": bool(state.reviews.get("overall_sentiment")),
         "stock": bool(state.stock),
@@ -279,40 +108,182 @@ def _build_recommendation(state: ResearchState) -> str:
     return recommendation
 
 
-# ─────────────────────── Public API ───────────────────────
+class Workflow:
+    """Compiled LangGraph ``StateGraph`` runner exposing ``.run(state, stream=True, ...)``."""
+
+    def __init__(self, compiled_graph: Any) -> None:
+        from types import SimpleNamespace
+
+        self._graph = compiled_graph
+        self.name = "pre-purchase"
+        self.executors: dict[str, Any] = {
+            n: SimpleNamespace(id=n) for n in compiled_graph.get_graph().nodes if not str(n).startswith("__")
+        }
+
+    def get_executors_list(self) -> list[Any]:
+        return list(self.executors.values())
+
+    def run(
+        self,
+        state: ResearchState,
+        *,
+        stream: bool = True,
+        checkpoint_storage: Any = None,
+        **_: Any,
+    ) -> Any:
+        async def _stream() -> AsyncIterator[WorkflowEvent]:
+            yield WorkflowEvent(type="started")
+            initial: _LGPrePurchaseState = {
+                "product_id": state.product_id,
+                "user_region": state.user_region,
+                "partials": [],
+                "merged": None,
+            }
+            final_state = state
+            step_idx = 0
+            async for chunk in self._graph.astream(initial, stream_mode="updates"):
+                for node_name, update in chunk.items():
+                    yield WorkflowEvent(type="executor_invoked", executor_id=node_name)
+                    if isinstance(update, dict) and isinstance(update.get("merged"), ResearchState):
+                        final_state = update["merged"]
+                    step_idx += 1
+                    yield WorkflowEvent(type="executor_completed", executor_id=node_name)
+            yield WorkflowEvent(type="output", data=final_state, executor_id="synthesis")
+
+        if stream:
+            return _stream()
+
+        async def _collect() -> ResearchState:
+            out = state
+            async for ev in _stream():
+                if ev.type == "output" and isinstance(ev.data, ResearchState):
+                    out = ev.data
+            return out
+
+        return _collect()
 
 
 class PrePurchaseWorkflow:
-    """MAF-backed parallel research workflow.
-
-    Construct once with the tools dict, then call ``execute(state)`` as
-    many times as you like; each call builds a fresh MAF workflow under
-    the covers.
-    """
+    """LangGraph-backed parallel pre-purchase research workflow."""
 
     def __init__(self, tools: dict[str, Any]) -> None:
         self._tools = tools
 
-    def _build_maf_workflow(self):
-        fan_out = _FanOutExecutor()
-        reviews = _ReviewsExecutor(self._tools)
-        stock = _StockExecutor(self._tools)
-        price = _PriceHistoryExecutor(self._tools)
-        merge = _MergeAndShipExecutor(self._tools)
-        synthesis = _SynthesisExecutor()
+    def _build_langgraph_workflow(self) -> Workflow:
+        tools = self._tools
 
-        return (
-            WorkflowBuilder(start_executor=fan_out, name="pre-purchase")
-            .add_fan_out_edges(fan_out, [reviews, stock, price])
-            .add_fan_in_edges([reviews, stock, price], merge)
-            .add_edge(merge, synthesis)
-            .build()
-        )
+        async def _fan_out_node(state: _LGPrePurchaseState) -> dict[str, Any]:
+            return {}
+
+        def _dispatch_branches(state: _LGPrePurchaseState) -> list[Send]:
+            payload = {"product_id": state["product_id"], "user_region": state["user_region"]}
+            return [
+                Send("reviews", payload),
+                Send("stock", payload),
+                Send("price-history", payload),
+            ]
+
+        async def _reviews_node(state: _LGPrePurchaseState) -> dict[str, Any]:
+            partial = ResearchState(product_id=state["product_id"], user_region=state["user_region"])
+            fn = tools.get("analyze_sentiment")
+            if fn is None:
+                partial.errors.append("reviews: tool 'analyze_sentiment' is not registered")
+                logger.warning("pre_purchase.tool_missing name=analyze_sentiment")
+            else:
+                try:
+                    partial.reviews = await fn(product_id=partial.product_id)
+                    partial.completed_steps.append("reviews")
+                except Exception as exc:
+                    partial.errors.append(f"reviews: {exc}")
+                    logger.warning("pre_purchase.step_failed name=reviews error=%s", log_safe(exc))
+            return {"partials": [partial]}
+
+        async def _stock_node(state: _LGPrePurchaseState) -> dict[str, Any]:
+            partial = ResearchState(product_id=state["product_id"], user_region=state["user_region"])
+            fn = tools.get("check_stock")
+            if fn is None:
+                partial.errors.append("stock: tool 'check_stock' is not registered")
+                logger.warning("pre_purchase.tool_missing name=check_stock")
+            else:
+                try:
+                    partial.stock = await fn(product_id=partial.product_id)
+                    partial.completed_steps.append("stock")
+                except Exception as exc:
+                    partial.errors.append(f"stock: {exc}")
+                    logger.warning("pre_purchase.step_failed name=stock error=%s", log_safe(exc))
+            return {"partials": [partial]}
+
+        async def _price_history_node(state: _LGPrePurchaseState) -> dict[str, Any]:
+            partial = ResearchState(product_id=state["product_id"], user_region=state["user_region"])
+            fn = tools.get("get_price_history")
+            if fn is None:
+                partial.errors.append("price_history: tool 'get_price_history' is not registered")
+                logger.warning("pre_purchase.tool_missing name=get_price_history")
+            else:
+                try:
+                    partial.price_history = await fn(product_id=partial.product_id, days=90)
+                    partial.completed_steps.append("price_history")
+                except Exception as exc:
+                    partial.errors.append(f"price_history: {exc}")
+                    logger.warning("pre_purchase.step_failed name=price_history error=%s", log_safe(exc))
+            return {"partials": [partial]}
+
+        async def _merge_and_ship_node(state: _LGPrePurchaseState) -> dict[str, Any]:
+            partials = list(state.get("partials") or [])
+            merged = (
+                _merge_states(partials)
+                if partials
+                else ResearchState(product_id=state["product_id"], user_region=state["user_region"])
+            )
+            if not merged.stock.get("in_stock"):
+                merged.errors.append("shipping: skipped, product is out of stock")
+            else:
+                fn = tools.get("estimate_shipping")
+                if fn is None:
+                    merged.errors.append("shipping: tool 'estimate_shipping' is not registered")
+                    logger.warning("pre_purchase.tool_missing name=estimate_shipping")
+                else:
+                    try:
+                        merged.shipping = await fn(
+                            product_id=merged.product_id,
+                            destination_region=merged.user_region,
+                        )
+                        merged.completed_steps.append("shipping")
+                    except Exception as exc:
+                        merged.errors.append(f"shipping: {exc}")
+                        logger.warning("pre_purchase.step_failed name=shipping error=%s", log_safe(exc))
+            return {"merged": merged}
+
+        async def _synthesis_node(state: _LGPrePurchaseState) -> dict[str, Any]:
+            merged = state["merged"]
+            assert merged is not None
+            merged.recommendation = _build_recommendation(merged)
+            return {"merged": merged}
+
+        graph = StateGraph(_LGPrePurchaseState)
+        graph.add_node("fan-out", _fan_out_node)
+        graph.add_node("reviews", _reviews_node)
+        graph.add_node("stock", _stock_node)
+        graph.add_node("price-history", _price_history_node)
+        graph.add_node("merge-and-ship", _merge_and_ship_node)
+        graph.add_node("synthesis", _synthesis_node)
+
+        graph.add_edge(START, "fan-out")
+        graph.add_conditional_edges("fan-out", _dispatch_branches, ["reviews", "stock", "price-history"])
+        graph.add_edge("reviews", "merge-and-ship")
+        graph.add_edge("stock", "merge-and-ship")
+        graph.add_edge("price-history", "merge-and-ship")
+        graph.add_edge("merge-and-ship", "synthesis")
+        graph.add_edge("synthesis", END)
+
+        return Workflow(graph.compile())
+
+    # Backwards-compatible alias for existing callers/tests
+    _build_maf_workflow = _build_langgraph_workflow
 
     async def execute(self, state: ResearchState) -> ResearchState:
         """Run the workflow and return the final populated state."""
-        workflow = self._build_maf_workflow()
-
+        workflow = self._build_langgraph_workflow()
         final_state = state
         async for event in workflow.run(state, stream=True):
             if getattr(event, "type", None) == "output":

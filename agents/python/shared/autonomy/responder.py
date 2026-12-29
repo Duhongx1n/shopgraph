@@ -158,9 +158,8 @@ def check_draft(text: str, facts: Facts) -> Check:
 
 
 async def _call_model(system: str, facts_json: str) -> str:
-    from agent_framework import Agent
-
     from shared.factory import get_chat_client
+    from shared.lg import Agent
 
     agent = Agent(client=get_chat_client(PROMPT_NAME), instructions=system, name=PROMPT_NAME)  # no tools
     response = await asyncio.wait_for(agent.run(facts_json), timeout=MODEL_TIMEOUT_SECONDS)

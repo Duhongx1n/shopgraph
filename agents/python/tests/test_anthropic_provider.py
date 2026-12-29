@@ -24,8 +24,6 @@ from typing import Annotated, Any
 
 import httpx2
 import pytest
-from agent_framework import Agent, Content, Message, tool
-from agent_framework.anthropic import AnthropicClient
 from anthropic import AsyncAnthropic
 
 from shared import config as config_module
@@ -37,6 +35,7 @@ from shared.anthropic_client import (
 )
 from shared.config import Settings
 from shared.context import current_agent_model
+from shared.lg import Agent, AnthropicClient, Content, Message, tool
 
 MODEL = "claude-sonnet-5-5"
 KEY = "sk-ant-test-not-a-real-key"
@@ -297,7 +296,7 @@ def test_unknown_provider_message_lists_anthropic(anthropic_settings) -> None:
 
 def test_other_providers_still_build_the_openai_clients(monkeypatch: pytest.MonkeyPatch) -> None:
     """The default path is untouched: no Anthropic client, no Anthropic import."""
-    from agent_framework.openai import OpenAIChatClient
+    from shared.lg import OpenAIChatClient
 
     _set(monkeypatch, "LLM_PROVIDER", "openai")
     _set(monkeypatch, "OPENAI_API_KEY", "sk-test")
@@ -357,7 +356,7 @@ def test_agent_block_switching_away_from_claude_must_name_its_model(anthropic_se
 
 
 def test_agent_block_switching_away_from_claude_works_when_it_names_a_model(anthropic_settings, with_block) -> None:
-    from agent_framework.openai import OpenAIChatClient
+    from shared.lg import OpenAIChatClient
 
     anthropic_settings(OPENAI_API_KEY="sk-test")
     with_block("orchestrator", {"provider": "openai", "model": "gpt-4.1-mini"})

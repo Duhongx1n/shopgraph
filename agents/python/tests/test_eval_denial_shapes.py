@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 
 import pytest
-from agent_framework import Content
 
 from evals.harness import _was_denied
 from shared.agent_observability import _summarize
 from shared.guardrails.roles import ensure_role
+from shared.lg import Content
 
 
 def _real_denial() -> dict:

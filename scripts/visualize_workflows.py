@@ -1,19 +1,16 @@
 #!/usr/bin/env python
-"""Render the repo's MAF workflow graphs as Mermaid and Graphviz DOT.
+"""Render the repo's LangGraph workflow graphs as Mermaid and Graphviz DOT.
 
-Builds the real ``WorkflowBuilder`` graphs the orchestrator runs
-(``workflows/pre_purchase.py`` and ``workflows/return_replace.py``), renders each
-with ``WorkflowViz`` and writes ``docs/workflows/{name}.mmd`` + ``{name}.dot``.
+Builds the real LangGraph ``StateGraph`` workflows the orchestrator runs
+(``workflows/pre_purchase.py`` and ``workflows/return_replace.py``), renders
+each via LangGraph's ``.get_graph()`` and writes ``docs/workflows/{name}.mmd``
++ ``{name}.dot``.
 
 Usage::
 
     python scripts/visualize_workflows.py                  # regenerate docs
     python scripts/visualize_workflows.py --check          # CI drift check (exit 1 on diff)
     python scripts/visualize_workflows.py --out PATH       # custom output dir
-
-The script is intended to run both interactively (developer regenerates
-before committing) and in CI (when ``WORKFLOW_VISUALIZATION_ON_BUILD=true``,
-the job runs with ``--check`` and fails on uncommitted drift).
 """
 
 from __future__ import annotations
@@ -28,10 +25,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = REPO_ROOT / "docs" / "workflows"
 
-# Make ``shared.*`` importable when running as a plain script.
 sys.path.insert(0, str(REPO_ROOT / "agents" / "python"))
 
-from agent_framework import WorkflowViz  # noqa: E402
 from workflows.pre_purchase import PrePurchaseWorkflow  # noqa: E402
 from workflows.return_replace import ReturnAndReplaceWorkflow  # noqa: E402
 
@@ -39,23 +34,42 @@ logger = logging.getLogger("visualize_workflows")
 
 
 def _default_workflows() -> dict[str, Callable[[], Any]]:
-    """``{diagram name: zero-arg factory returning a MAF Workflow}``.
-
-    The executors only touch their ``tools`` dict when run, so an empty one is
-    enough to build the graph.
-    """
     return {
-        "pre-purchase": PrePurchaseWorkflow({})._build_maf_workflow,
-        "return-replace": ReturnAndReplaceWorkflow({})._build_maf_workflow,
+        "pre-purchase": PrePurchaseWorkflow({})._build_langgraph_workflow,
+        "return-replace": ReturnAndReplaceWorkflow({})._build_langgraph_workflow,
     }
+
+
+def _to_dot(name: str, drawable: Any) -> str:
+    lines = [f'digraph "{name}" {{']
+    for node_id in sorted(drawable.nodes):
+        lines.append(f'  "{node_id}";')
+    for edge in drawable.edges:
+        style = ' [style="dashed"]' if getattr(edge, "conditional", False) else ""
+        lines.append(f'  "{edge.source}" -> "{edge.target}"{style};')
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def _to_mermaid(drawable: Any) -> str:
+    raw = drawable.draw_mermaid()
+    if raw.startswith("---"):
+        parts = raw.split("---", 2)
+        if len(parts) == 3:
+            raw = parts[2].lstrip()
+    if raw.startswith("graph "):
+        raw = "flowchart " + raw[len("graph "):].replace(";", "", 1)
+    return raw
 
 
 def render_all(workflows: Mapping[str, Callable[[], Any]] | None = None) -> dict[str, tuple[str, str]]:
     """Build every workflow and return ``{name: (mermaid, dot)}`` without writing."""
     rendered: dict[str, tuple[str, str]] = {}
     for name, build in (workflows if workflows is not None else _default_workflows()).items():
-        viz = WorkflowViz(build())
-        rendered[name] = (viz.to_mermaid(), viz.to_digraph())
+        runner = build()
+        compiled = getattr(runner, "_graph", runner)
+        drawable = compiled.get_graph()
+        rendered[name] = (_to_mermaid(drawable), _to_dot(name, drawable))
     return rendered
 
 
@@ -73,14 +87,8 @@ def write_rendered(rendered: dict[str, tuple[str, str]], out_dir: Path) -> list[
 
 
 def check_drift(rendered: dict[str, tuple[str, str]], out_dir: Path) -> list[tuple[str, str]]:
-    """Return a list of ``(path, problem)`` tuples describing drift.
-
-    An empty list means the committed files on disk match what the workflow
-    builders would regenerate today.
-    """
     problems: list[tuple[str, str]] = []
 
-    # Every rendered workflow must have its two files on disk with matching content.
     for name, (mermaid, dot) in rendered.items():
         for suffix, expected in [(".mmd", mermaid), (".dot", dot)]:
             path = out_dir / f"{name}{suffix}"
@@ -91,7 +99,6 @@ def check_drift(rendered: dict[str, tuple[str, str]], out_dir: Path) -> list[tup
             if actual != expected:
                 problems.append((str(path), "content drift"))
 
-    # Files on disk that no longer correspond to a workflow are stale.
     if out_dir.is_dir():
         expected_names = {f"{name}{suffix}" for name in rendered for suffix in (".mmd", ".dot")}
         for existing in out_dir.iterdir():
@@ -120,20 +127,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         problems = check_drift(rendered, args.out)
         if problems:
-            logger.error("Workflow visualization drift detected:")
             for path, reason in problems:
-                logger.error("  %s — %s", path, reason)
-            logger.error(
-                "Regenerate with: python scripts/visualize_workflows.py"
-            )
+                logger.error("%s: %s", path, reason)
             return 1
-        logger.info("%d workflow(s) match committed diagrams", len(rendered))
+        logger.info("all %d workflow diagrams up to date", len(rendered))
         return 0
 
     written = write_rendered(rendered, args.out)
-    logger.info("rendered %d workflow(s), wrote %d files to %s", len(rendered), len(written), args.out)
+    logger.info("wrote %d files to %s", len(written), args.out)
     return 0
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     raise SystemExit(main())

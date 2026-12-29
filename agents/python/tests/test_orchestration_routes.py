@@ -19,7 +19,10 @@ import uuid
 from typing import Any
 
 import pytest
-from agent_framework import (
+from fastapi import HTTPException
+
+from orchestrator.routes.orchestration import CompareRequest, compare_modes, get_mode_graph, list_modes
+from shared.lg import (
     Agent,
     BaseChatClient,
     ChatResponse,
@@ -28,9 +31,6 @@ from agent_framework import (
     FunctionInvocationLayer,
     Message,
 )
-from fastapi import HTTPException
-
-from orchestrator.routes.orchestration import CompareRequest, compare_modes, get_mode_graph, list_modes
 
 ANON_USER = {"sub": "test@example.com", "role": "customer"}
 

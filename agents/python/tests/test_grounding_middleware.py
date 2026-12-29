@@ -13,12 +13,12 @@ from types import SimpleNamespace
 import asyncpg
 import pytest
 import pytest_asyncio
-from agent_framework import AgentResponse, Content, Message, ResponseStream
 
 import shared.db as shared_db
 from shared.config import settings
 from shared.grounding.ledger import GroundingLedger, ProductFact, current_grounding_ledger
 from shared.grounding.middleware import GroundingVerificationMiddleware
+from shared.lg import AgentResponse, Content, Message, ResponseStream
 
 _PRODUCT_ID = "0fd372fa-ecb2-4db0-bb71-8628a784ced9"
 _MISSING_ID = "99999999-9999-9999-9999-999999999999"

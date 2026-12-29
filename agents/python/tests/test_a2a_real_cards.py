@@ -14,11 +14,11 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from agent_framework import FunctionTool
 
 from evals.harness import AGENT_FACTORIES
 from shared.a2a_server import build_agent_card
 from shared.guardrails.roles import available_to_least_privileged, required_roles
+from shared.lg import FunctionTool
 
 SPECIALISTS = [name for name in AGENT_FACTORIES if name != "orchestrator"]
 SELLER_ONLY_SPECIALISTS = {"merchant-ops"}

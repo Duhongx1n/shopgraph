@@ -94,9 +94,8 @@ async def _call_judge(
     usage_out: dict[str, int] | None = None,
 ) -> JudgeVerdict:
     """One judge call. ``usage_out``, when given, receives the call's token counts (judge calibration reads them)."""
-    from agent_framework import Agent
-
     from shared.factory import get_chat_client, get_judge_chat_client
+    from shared.lg import Agent
 
     client = get_chat_client() if judge_config is None or judge_config.via_chat_client else get_judge_chat_client()
     judge = Agent(

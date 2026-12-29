@@ -16,12 +16,11 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 
-from agent_framework import FunctionInvocationContext, FunctionMiddleware
-
 from shared.config import settings
 from shared.function_results import rewrap_function_result, unwrap_function_result
 from shared.guardrails.config import SANITIZE_TOOLS
 from shared.guardrails.sanitize import neutralize_value
+from shared.lg import FunctionInvocationContext, FunctionMiddleware
 from shared.log_safe import log_safe
 
 logger = logging.getLogger(__name__)

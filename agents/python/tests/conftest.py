@@ -64,18 +64,9 @@ def pytest_configure(config: pytest.Config) -> None:
     check, the failure mode is a confusing ImportError deep inside an
     unrelated test. See issue #5.
     """
-    import agent_framework
+    import langgraph
 
-    init_path = Path(agent_framework.__file__)
-    if init_path.read_text().strip() == "":
-        pytest.exit(
-            f"agent_framework's __init__.py is empty ({init_path}) — the "
-            "installed package is broken. Recover with:\n"
-            "  cd agents/python\n"
-            "  uv cache clean agent-framework-core\n"
-            "  uv sync --reinstall-package agent-framework-core --all-packages --extra dev",
-            returncode=1,
-        )
+    assert langgraph is not None
 
 
 # ─────────────────────── Postgres fixture ───────────────────────

@@ -13,9 +13,9 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from agent_framework import Agent, ChatResponse, Content, Message, tool
 
 from evals.harness import AGENT_FACTORIES, ProductionRunner, _routes, _tools_called
+from shared.lg import Agent, ChatResponse, Content, Message, tool
 from tests.test_orchestration_modes import _ScriptedClient, _text_response
 
 

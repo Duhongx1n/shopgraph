@@ -67,7 +67,6 @@ from a2a.types.a2a_pb2 import (
 )
 from a2a.utils.constants import AGENT_CARD_WELL_KNOWN_PATH, TransportProtocol
 from a2a.utils.errors import A2AError, InternalError, TaskNotFoundError
-from agent_framework import FunctionTool
 from fastapi import FastAPI
 from sse_starlette.sse import EventSourceResponse
 from starlette.requests import Request
@@ -75,6 +74,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from shared.guardrails.roles import available_to_least_privileged
+from shared.lg import FunctionTool
 from shared.log_safe import log_safe
 from shared.replay_client import ReplayFixtureMissingError
 from shared.replay_miss import REPLAY_MISS_BODY

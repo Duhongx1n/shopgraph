@@ -21,10 +21,10 @@ import json
 import uuid
 
 import pytest
-from agent_framework import Agent, ChatResponse, Content, Message
 from fastapi import HTTPException
 
 from orchestrator.routes.chat import ChatRequest, chat_stream
+from shared.lg import Agent, ChatResponse, Content, Message
 from tests.test_handoff_orchestration import _StubTransport, stub_transport  # noqa: F401
 
 ANON_USER = {"sub": "", "role": "anonymous", "user_id": "", "anonymous": True}

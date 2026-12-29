@@ -23,9 +23,8 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from agent_framework import FunctionInvocationContext, FunctionMiddleware
-
 from shared.context import current_steps
+from shared.lg import FunctionInvocationContext, FunctionMiddleware
 
 _MAX = 600
 

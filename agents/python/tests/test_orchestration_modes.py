@@ -14,7 +14,13 @@ import uuid
 from typing import Any
 
 import pytest
-from agent_framework import (
+
+from orchestrator.modes import DEFAULT_MODE, MODES, UnknownModeError, get_mode, list_modes
+from orchestrator.modes.base import RunContext
+from orchestrator.modes.handoff_mode import HandoffMode
+from orchestrator.modes.tool_router import ToolRouterMode
+from shared.agent_observability import STEP_MIDDLEWARE
+from shared.lg import (
     Agent,
     BaseChatClient,
     ChatResponse,
@@ -23,12 +29,6 @@ from agent_framework import (
     FunctionInvocationLayer,
     Message,
 )
-
-from orchestrator.modes import DEFAULT_MODE, MODES, UnknownModeError, get_mode, list_modes
-from orchestrator.modes.base import RunContext
-from orchestrator.modes.handoff_mode import HandoffMode
-from orchestrator.modes.tool_router import ToolRouterMode
-from shared.agent_observability import STEP_MIDDLEWARE
 from tests.test_handoff_orchestration import _StubTransport, stub_transport  # noqa: F401
 
 
@@ -137,7 +137,7 @@ async def test_tool_router_yields_tool_call_events_for_captured_steps(monkeypatc
     """Two turns: a function_call to a real tool, then the final answer —
     proves ToolRouterMode's step-recorder integration (adapt_step) actually
     fires for real tool invocations, not just a text-only turn."""
-    from agent_framework import tool
+    from shared.lg import tool
 
     @tool(name="get_weather", description="Get weather for a city")
     async def get_weather(city: str) -> str:

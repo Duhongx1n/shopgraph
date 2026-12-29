@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 from typing import Annotated
 
-from agent_framework import tool
 from pydantic import Field, ValidationError
 
 from shared.context import current_user_email
 from shared.db import get_pool
 from shared.gate_rules import cancel_blocker, modify_blocker
 from shared.guardrails.roles import requires_role
+from shared.lg import tool
 from shared.park_prechecks import NOT_SUBMITTED, ORDER_NOT_FOUND, owned_order, precheck
 from shared.tool_inputs import (
     CancelOrderInput,
