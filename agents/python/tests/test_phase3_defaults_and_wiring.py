@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
 import yaml
 
-from agent_services_entrypoint import build_service_specs
+from agent_services_entrypoint import build_service_specs, run_healthcheck
 from shared.config import Settings
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -86,3 +88,36 @@ def test_agent_services_entrypoint_wires_all_supporting_services(monkeypatch: py
     assert specs["mcp-inventory"].health_url == "http://127.0.0.1:9001/.well-known/oauth-protected-resource/mcp"
     assert specs["outbox-worker"].heartbeat_file is not None
     assert all("OTEL_SERVICE_NAME" in s.env_overrides for s in specs.values())
+
+
+def test_healthcheck_accepts_406_for_mcp_without_auth_and_rejects_500(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    heartbeat = tmp_path / "outbox-worker.heartbeat"
+    heartbeat.write_text("ok", encoding="utf-8")
+    monkeypatch.setenv("MCP_AUTH_ENABLED", "false")
+    monkeypatch.setenv("OUTBOX_WORKER_HEARTBEAT_FILE", str(heartbeat))
+
+    class _OkResp:
+        status = 200
+
+        def __enter__(self) -> _OkResp:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+    def _make_urlopen(mcp_status: int):
+        def _fake_urlopen(url: str, timeout: float = 3.0) -> _OkResp:
+            if url.endswith("/mcp"):
+                raise urllib.error.HTTPError(url, mcp_status, "err", hdrs=None, fp=None)  # type: ignore[arg-type]
+            return _OkResp()
+
+        return _fake_urlopen
+
+    monkeypatch.setattr(urllib.request, "urlopen", _make_urlopen(406))
+    assert run_healthcheck() == 0
+
+    monkeypatch.setattr(urllib.request, "urlopen", _make_urlopen(500))
+    assert run_healthcheck() == 1

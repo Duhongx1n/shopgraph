@@ -57,12 +57,14 @@ class ServiceSpec:
     health_url: str | None = None
     heartbeat_file: str | None = None
     enabled_env: str | None = None
+    accepted_statuses: frozenset[int] = frozenset()
 
 
 def build_service_specs() -> list[ServiceSpec]:
     py = sys.executable
     mcp_auth = _env_flag("MCP_AUTH_ENABLED", default=False)
     mcp_probe_path = "/.well-known/oauth-protected-resource/mcp" if mcp_auth else "/mcp"
+    mcp_accepted_statuses = frozenset() if mcp_auth else frozenset({405, 406})
     heartbeat_path = os.environ.get("OUTBOX_WORKER_HEARTBEAT_FILE", "/tmp/outbox-worker.heartbeat")
 
     specs = [
@@ -134,6 +136,7 @@ def build_service_specs() -> list[ServiceSpec]:
             env_overrides={"OTEL_SERVICE_NAME": "ecommerce.mcp-product"},
             health_url=f"http://127.0.0.1:9000{mcp_probe_path}",
             enabled_env="MCP_SERVERS_ENABLED",
+            accepted_statuses=mcp_accepted_statuses,
         ),
         ServiceSpec(
             name="mcp-inventory",
@@ -141,6 +144,7 @@ def build_service_specs() -> list[ServiceSpec]:
             env_overrides={"OTEL_SERVICE_NAME": "ecommerce.mcp-inventory"},
             health_url=f"http://127.0.0.1:9001{mcp_probe_path}",
             enabled_env="MCP_SERVERS_ENABLED",
+            accepted_statuses=mcp_accepted_statuses,
         ),
         ServiceSpec(
             name="outbox-worker",
@@ -165,6 +169,9 @@ def run_healthcheck() -> int:
                 with urllib.request.urlopen(spec.health_url, timeout=3.0) as resp:
                     if not (200 <= resp.status < 300):
                         failures.append(f"{spec.name}: HTTP {resp.status} ({spec.health_url})")
+            except urllib.error.HTTPError as exc:
+                if exc.code not in spec.accepted_statuses:
+                    failures.append(f"{spec.name}: {exc} ({spec.health_url})")
             except (urllib.error.URLError, TimeoutError, OSError) as exc:
                 failures.append(f"{spec.name}: {exc} ({spec.health_url})")
         elif spec.heartbeat_file:
