@@ -29,6 +29,11 @@ def _noop_span(*args, **kwargs):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _legacy_wire(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "A2A_TRANSPORT", "legacy", raising=False)
+
+
 def _mock_client(response_json: dict | None = None, *, raise_exc: Exception | None = None):
     """Build a mock httpx.AsyncClient context manager.
 

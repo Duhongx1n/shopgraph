@@ -84,8 +84,8 @@ def _drain(queue: asyncio.Queue | None) -> list[Any]:
     return items
 
 
-def test_the_default_transport_is_legacy_and_junk_is_rejected() -> None:
-    assert Settings().A2A_TRANSPORT == "legacy"
+def test_the_default_transport_is_a2a_and_junk_is_rejected() -> None:
+    assert Settings().A2A_TRANSPORT == "a2a"
     with pytest.raises(ValidationError):
         Settings(A2A_TRANSPORT="grpc")
 

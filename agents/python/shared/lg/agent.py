@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from opentelemetry import trace
 
 from shared.lg.tools import FunctionTool, MCPStreamableHTTPTool
 from shared.lg.types import (
@@ -33,6 +34,7 @@ from shared.lg.types import (
 )
 
 logger = logging.getLogger(__name__)
+_tracer = trace.get_tracer("ecommerce.langgraph")
 
 
 class _AgentGraphState(TypedDict, total=False):
@@ -422,7 +424,11 @@ class LangGraphAgent:
                 thread_id = session.session_id if session else str(uuid.uuid4())
                 config = {"configurable": {"thread_id": thread_id}}
 
-            final_state = await self._graph.ainvoke(initial, config=config)
+            with _tracer.start_as_current_span(
+                "langgraph.agent.run",
+                attributes={"langgraph.agent.name": self.name, "langgraph.stream": stream_mode},
+            ):
+                final_state = await self._graph.ainvoke(initial, config=config)
             if out_updates is not None:
                 out_updates.extend(final_state.get("stream_updates") or [])
             last_resp: ChatResponse | None = final_state.get("last_response")

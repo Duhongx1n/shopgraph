@@ -234,6 +234,7 @@ def tool_mode_with_missing_specialist(
     monkeypatch.setattr(orch_mod, "create_chat_client", lambda *_a, **_k: client)
     monkeypatch.setattr(orch_mod, "AGENT_REGISTRY", {"product-discovery": "http://pd:8081"})
     monkeypatch.setattr(orch_mod, "_A2A_TRANSPORT", _miss_transport(paths))
+    _set(monkeypatch, "A2A_TRANSPORT", "legacy")
     _set(monkeypatch, "AGENT_SHARED_SECRET", "test-secret")
     return client, paths
 
@@ -304,6 +305,7 @@ async def test_call_specialist_raises_on_a_424_from_the_stream_endpoint(monkeypa
         return httpx.Response(REPLAY_MISS_STATUS, json={"error": "replay_miss"})
 
     _set(monkeypatch, "LLM_PROVIDER", "replay")  # a 424 is only a miss to a replaying process (test_replay_miss_gate)
+    _set(monkeypatch, "A2A_TRANSPORT", "legacy")
     monkeypatch.setattr(orch_mod, "AGENT_REGISTRY", {"product-discovery": "http://pd:8081"})
     monkeypatch.setattr(orch_mod, "_A2A_TRANSPORT", httpx.MockTransport(handler))
     _set(monkeypatch, "AGENT_SHARED_SECRET", "test-secret")

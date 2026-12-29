@@ -29,7 +29,8 @@ x-nokey-env: &nokey-env
   REPLAY_FIXTURES_DIR: /app/demo/fixtures/replay
   RECORD: "false"
   DEMO_TOUR_ENABLED: "true"
-  # Prompt- and schema-shaping configuration, pinned.
+  # Prompt- and schema-shaping configuration, pinned for deterministic replay.
+  A2A_TRANSPORT: a2a
   MCP_ENABLED: "false"
   MCP_AUTH_ENABLED: "false"
   HANDOFF_AUTONOMOUS_MODE: "true"

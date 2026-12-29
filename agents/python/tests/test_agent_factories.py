@@ -54,11 +54,28 @@ def test_factory_builds_named_agent(module: str, factory: str, expected_name: st
 
 
 @pytest.mark.parametrize("module,factory,expected_name", FACTORIES)
-def test_factory_attaches_full_tool_set(module: str, factory: str, expected_name: str) -> None:
+def test_factory_attaches_full_tool_set(
+    module: str, factory: str, expected_name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "MCP_ENABLED", False, raising=False)
     mod = importlib.import_module(module)
     agent = getattr(mod, factory)()
     tools = _options(agent).get("tools") or []
     assert len(list(tools)) == len(_tool_list(mod))
+
+
+@pytest.mark.parametrize(
+    "module,factory",
+    [
+        ("product_discovery.agent", "create_product_discovery_agent"),
+        ("inventory_fulfillment.agent", "create_inventory_fulfillment_agent"),
+    ],
+)
+def test_mcp_specialists_attach_mcp_tool_by_default(module: str, factory: str) -> None:
+    assert settings.MCP_ENABLED is True
+    mod = importlib.import_module(module)
+    agent = getattr(mod, factory)()
+    assert getattr(agent, "mcp_tools", None), f"{module} must attach MCPStreamableHTTPTool when MCP_ENABLED=True"
 
 
 @pytest.mark.parametrize("module,factory,expected_name", FACTORIES)

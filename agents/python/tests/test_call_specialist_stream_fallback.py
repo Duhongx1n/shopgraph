@@ -49,6 +49,7 @@ def _setup(monkeypatch: pytest.MonkeyPatch, handler) -> tuple[list[str], asyncio
     monkeypatch.setattr(orch_mod, "AGENT_REGISTRY", {"product-discovery": "http://pd:8081"})
     monkeypatch.setattr(orch_mod, "_A2A_TRANSPORT", httpx.MockTransport(recording))
     monkeypatch.setattr(orch_mod, "a2a_call_span", _noop_span)
+    monkeypatch.setattr(settings, "A2A_TRANSPORT", "legacy", raising=False)
     monkeypatch.setattr(settings, "AGENT_SHARED_SECRET", "test-secret", raising=False)
     current_user_email.set("u@example.com")
     current_user_role.set("customer")

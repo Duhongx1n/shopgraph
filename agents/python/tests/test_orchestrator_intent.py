@@ -25,6 +25,11 @@ def _noop_span(*args, **kwargs):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _legacy_wire(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "A2A_TRANSPORT", "legacy", raising=False)
+
+
 def _capture_client():
     """Build a mock AsyncClient that records the post() call args."""
     mock_resp = MagicMock()

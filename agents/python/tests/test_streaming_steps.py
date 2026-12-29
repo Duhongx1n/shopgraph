@@ -43,6 +43,11 @@ def _noop_span(*args, **kwargs):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _legacy_wire(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "A2A_TRANSPORT", "legacy", raising=False)
+
+
 def _set_request_ctx(
     email: str = "u@example.com",
     role: str = "customer",

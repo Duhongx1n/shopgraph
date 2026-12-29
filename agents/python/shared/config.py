@@ -291,11 +291,10 @@ class Settings(BaseSettings):
 
     # ── Agent Registry (A2A endpoint map) ───────────────────────────
     AGENT_REGISTRY: str = "{}"
-    # Which wire the *calling* side (orchestrator, handoff mesh) speaks to a specialist: the original
-    # `/message:send` + `/message:stream` pair (`legacy`, the default) or A2A 1.0 JSON-RPC at `/a2a/v1`
-    # (`a2a`, see shared/a2a_server.py). Every Python specialist serves both regardless; .NET
-    # specialists serve only `legacy` until B-13. Anything else is rejected at startup.
-    A2A_TRANSPORT: Literal["legacy", "a2a"] = "legacy"
+    # Which wire the *calling* side (orchestrator, handoff mesh) speaks to a specialist: A2A 1.0
+    # JSON-RPC at `/a2a/v1` (`a2a`, the default) or the original `/message:send` + `/message:stream`
+    # pair (`legacy`, opt-in fallback). Every Python specialist serves both regardless.
+    A2A_TRANSPORT: Literal["legacy", "a2a"] = "a2a"
     # The origin a specialist advertises in its agent card. Empty derives it from the request
     # (scheme + Host), which is right on a compose network and for a local port; set it behind a
     # proxy that terminates TLS or rewrites the host.
@@ -410,12 +409,10 @@ class Settings(BaseSettings):
     HISTORY_COMPACTION_KEEP_LAST_GROUPS: int = 0
     # ── end History compaction ───────────────────────────────────────
 
-    # ── MCP integration (optional, flag-gated) ──────────────────────
-    # When enabled, specialist agents connect to MCP servers for their data
-    # layer instead of calling asyncpg directly. MCP servers must be running
-    # at the configured URLs. The tools overlap but are not identical (field sets, one ranking): see
-    # docs/mcp-integration.md, "Native versus MCP, measured".
-    MCP_ENABLED: bool = False
+    # ── MCP integration (enabled by default; set MCP_ENABLED=false for native asyncpg) ──
+    # When enabled, specialist agents connect to MCP 2.x Streamable HTTP servers for
+    # their data layer instead of calling asyncpg directly.
+    MCP_ENABLED: bool = True
     MCP_PRODUCT_SERVER_URL: str = "http://localhost:9000/mcp"
     MCP_INVENTORY_SERVER_URL: str = "http://localhost:9001/mcp"
 

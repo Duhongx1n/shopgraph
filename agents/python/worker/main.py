@@ -116,7 +116,10 @@ async def _main() -> None:
 
 
 def main() -> None:
+    from shared.telemetry import setup_telemetry
+
     logging.basicConfig(level=settings.LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    setup_telemetry("ecommerce.outbox-worker")
     asyncio.run(_main())
 
 

@@ -45,6 +45,7 @@ QUESTION = "show me headphones"
 def _specialist_registry(monkeypatch: pytest.MonkeyPatch, transport: httpx.AsyncBaseTransport) -> None:
     monkeypatch.setattr(orch_mod, "AGENT_REGISTRY", {"product-discovery": "http://pd:8081"})
     monkeypatch.setattr(orch_mod, "_A2A_TRANSPORT", transport)
+    _set(monkeypatch, "A2A_TRANSPORT", "legacy")
     _set(monkeypatch, "AGENT_SHARED_SECRET", "test-secret")
     current_user_email.set("u@example.com")
     current_user_role.set("customer")
@@ -115,6 +116,7 @@ async def test_the_handoff_wire_treats_a_424_as_an_http_error_outside_replay(
         return httpx.Response(REPLAY_MISS_STATUS, json={"error": "replay_miss"})
 
     monkeypatch.setattr("shared.remote_agent._A2A_TRANSPORT", httpx.MockTransport(handler))
+    _set(monkeypatch, "A2A_TRANSPORT", "legacy")
     _set(monkeypatch, "AGENT_SHARED_SECRET", "test-secret")
     current_user_email.set("u@example.com")
     current_user_role.set("customer")

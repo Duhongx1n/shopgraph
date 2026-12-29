@@ -72,6 +72,9 @@ async def _key_maintenance_loop(pool) -> None:
 
 @asynccontextmanager
 async def lifespan(app: Starlette):
+    from shared.telemetry import setup_telemetry
+
+    setup_telemetry("ecommerce.auth-server")
     bind_main_loop()
     await init_db_pool()
     pool = get_pool()
@@ -270,6 +273,10 @@ app = Starlette(
         Route("/oauth/register", register_endpoint, methods=["POST"]),
     ],
 )
+
+from shared.telemetry import instrument_starlette  # noqa: E402
+
+instrument_starlette(app)
 
 
 def main() -> None:

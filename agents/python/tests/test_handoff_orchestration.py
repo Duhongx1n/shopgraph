@@ -63,7 +63,12 @@ class _StubTransport(httpx.AsyncBaseTransport):
 
 @pytest.fixture
 def stub_transport(monkeypatch: pytest.MonkeyPatch) -> _StubTransport:
-    """Patch httpx.AsyncClient so every call lands on our stub transport."""
+    """Patch httpx.AsyncClient so every call lands on our legacy-wire stub transport."""
+    import shared.config as config_mod
+    import shared.remote_agent as remote_mod
+
+    for holder in (config_mod.settings, remote_mod.settings):
+        monkeypatch.setattr(holder, "A2A_TRANSPORT", "legacy", raising=False)
     transport = _StubTransport()
     orig = httpx.AsyncClient
 
