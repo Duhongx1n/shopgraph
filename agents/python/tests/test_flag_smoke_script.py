@@ -44,15 +44,17 @@ def test_dry_run_uses_its_own_compose_project_and_starts_nothing() -> None:
 
 def test_flags_reach_the_services_that_read_them() -> None:
     """A flag the compose file does not pass is dead in a container, however the docs say to set it."""
-    compose = (REPO / "docker-compose.yml").read_text()
+    import yaml
+
+    services = yaml.safe_load((REPO / "docker-compose.yml").read_text())["services"]
     for flag in (
         "AUTONOMY_ENABLED",
         "AUTONOMY_SIMULATOR_ENABLED",
         "RETURN_LIFECYCLE_ENABLED",
         "MERCHANT_OPS_SCHEDULE_ENABLED",
     ):
-        assert f"{flag}: ${{{flag}:-false}}" in compose, flag
-    # The worker reads the lifecycle and merchant flags (worker/return_handlers.py, worker/merchant_handlers.py).
-    worker = compose[compose.index("outbox-worker:") :]
-    worker = worker[: worker.index("profiles:")]
-    assert "RETURN_LIFECYCLE_ENABLED" in worker and "MERCHANT_OPS_SCHEDULE_ENABLED" in worker
+        assert services["orchestrator"]["environment"][flag] == f"${{{flag}:-false}}", flag
+    # The outbox worker runs inside agent-services and reads the lifecycle and merchant flags.
+    agent_env = services["agent-services"]["environment"]
+    assert agent_env["RETURN_LIFECYCLE_ENABLED"] == "${RETURN_LIFECYCLE_ENABLED:-false}"
+    assert agent_env["MERCHANT_OPS_SCHEDULE_ENABLED"] == "${MERCHANT_OPS_SCHEDULE_ENABLED:-false}"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks that docker-compose.nokey.yml wins over the caller's environment (plan N9).
+# Checks that docker-compose.nokey.yml wins over the caller's environment.
 # Renders the merged config with hostile exported variables and asserts the
 # replay settings survive on every service that calls a model. Needs docker
 # compose v2, no daemon, no network.
@@ -13,18 +13,18 @@ check() {
     local out
     out="$(LLM_PROVIDER=openai OPENAI_API_KEY=sk-test MCP_ENABLED=true HANDOFF_AUTONOMOUS_MODE=false \
         ORCHESTRATION_MODE=handoff REPLAY_FIXTURES_DIR=/elsewhere DEMO_TOUR_ENABLED=false \
+        MERCHANT_OPS_AGENT_ENABLED=true \
         docker compose "$@" config)" || fail "$label: compose config failed"
     local want
     for want in 'LLM_PROVIDER: replay' 'MCP_ENABLED: "false"' 'HANDOFF_AUTONOMOUS_MODE: "true"' \
                 'ORCHESTRATION_MODE: tool' 'REPLAY_FIXTURES_DIR: /app/demo/fixtures/replay' \
-                'DEMO_TOUR_ENABLED: "true"'; do
-        # orchestrator + 5 specialists + seeder
-        [ "$(grep -cF "$want" <<<"$out")" -ge 7 ] || fail "$label: '$want' missing on some service"
+                'DEMO_TOUR_ENABLED: "true"' 'MERCHANT_OPS_AGENT_ENABLED: "false"'; do
+        # seeder + orchestrator + agent-services
+        [ "$(grep -cF "$want" <<<"$out")" -ge 3 ] || fail "$label: '$want' missing on some service"
     done
     if grep -q 'sk-test' <<<"$out"; then fail "$label: the exported key reached a container"; fi
     echo "ok: $label"
 }
 
-check demo -f docker-compose.demo.yml -f docker-compose.nokey.yml
-check source -f docker-compose.yml -f docker-compose.nokey.yml --profile agents --profile seed --profile frontend
+check source -f docker-compose.yml -f docker-compose.nokey.yml --profile seed
 echo "nokey-overlay: all checks passed"

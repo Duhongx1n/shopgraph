@@ -23,7 +23,7 @@ PYTHON_ONLY_KEYS = {"LLM_API"}  # the .NET stack always uses Chat Completions an
 
 def _compose_env_keys(file: str) -> set[str]:
     doc = yaml.safe_load((REPO / file).read_text(encoding="utf-8"))
-    return set(doc["services"]["product-discovery"]["environment"])
+    return set(doc["services"]["agent-services"]["environment"])
 
 
 def test_every_expected_profile_exists() -> None:
@@ -58,11 +58,9 @@ def test_every_key_exists_in_settings_and_env_example(name: str) -> None:
 
 @pytest.mark.parametrize("name", ALL)
 def test_every_key_reaches_the_containers(name: str) -> None:
-    py, net = _compose_env_keys("docker-compose.yml"), _compose_env_keys("docker-compose.dotnet.yml")
+    py = _compose_env_keys("docker-compose.yml")
     for key in prof.load_profile(name).values:
         assert key in py, f"{name}: docker-compose.yml does not pass {key} to the agents"
-        if key not in PYTHON_ONLY_KEYS:
-            assert key in net, f"{name}: docker-compose.dotnet.yml does not pass {key} to the agents"
 
 
 @pytest.mark.parametrize("name", ALL)

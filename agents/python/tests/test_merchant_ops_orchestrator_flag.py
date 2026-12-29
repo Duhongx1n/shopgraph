@@ -66,15 +66,11 @@ def test_with_the_flag_on_only_sellers_and_admins_are_told_about_it(monkeypatch:
 REPO = Path(__file__).resolve().parents[3]
 
 
-def test_compose_runs_merchant_ops_only_behind_its_own_profile_and_the_flag_defaults_off() -> None:
+def test_compose_registers_merchant_ops_on_agent_services_and_the_flag_defaults_off() -> None:
     compose = yaml.safe_load((REPO / "docker-compose.yml").read_text())["services"]
-    service = compose["merchant-ops"]
-    assert service["profiles"] == ["merchant-ops"]  # no default run, demo, no-key overlay or gate starts it
-    assert service["build"]["args"] == {"AGENT_NAME": "merchant_ops", "AGENT_PORT": 8086}
-    assert "http://localhost:8086/ready" in " ".join(service["healthcheck"]["test"])
+    agent_services = compose["agent-services"]
+    assert "127.0.0.1:8086:8086" in agent_services["ports"]
     orchestrator = compose["orchestrator"]
-    assert "merchant-ops" not in orchestrator["depends_on"]  # nothing waits on an opt-in service
     assert orchestrator["environment"]["MERCHANT_OPS_AGENT_ENABLED"] == "${MERCHANT_OPS_AGENT_ENABLED:-false}"
-    assert json.loads(orchestrator["environment"]["AGENT_REGISTRY"])["merchant-ops"] == "http://merchant-ops:8086"
-    for other in ("docker-compose.dotnet.yml", "docker-compose.demo.yml", "docker-compose.nokey.yml"):
-        assert "merchant-ops" not in (REPO / other).read_text(), other  # Python only, not in the demo images
+    assert json.loads(orchestrator["environment"]["AGENT_REGISTRY"])["merchant-ops"] == "http://agent-services:8086"
+    assert "merchant-ops" not in (REPO / "docker-compose.nokey.yml").read_text()

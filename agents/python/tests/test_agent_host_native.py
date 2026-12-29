@@ -16,16 +16,14 @@ from __future__ import annotations
 
 import os
 import pathlib
-import sys
 
 import pytest
 
 # Load the repo-root .env into os.environ so the integration tests see the
 # live Azure / OpenAI credentials the rest of the suite uses.
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
-from tutorials._shared import maf_bootstrap  # noqa: E402
+from dotenv import load_dotenv  # noqa: E402
 
-maf_bootstrap.bootstrap()
+load_dotenv(pathlib.Path(__file__).resolve().parents[3] / ".env")
 
 from shared.agent_host import (  # noqa: E402
     _history_as_maf_messages,
