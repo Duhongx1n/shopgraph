@@ -1,0 +1,67 @@
+# ============================================================
+# E-Commerce Agents — no-key overlay (6-container topology)
+#
+# Plays back recorded model responses, so the stack runs with no API key and
+# no network access to a model provider. Layer it on top of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.nokey.yml up --build
+#
+# or let the script pick: ./scripts/dev.sh --no-key
+#
+# Every value below is a literal so shell/dotenv overrides cannot alter
+# prompts or tool schemas and cause replay fixture hash misses.
+# ============================================================
+
+x-nokey-env: &nokey-env
+  LLM_PROVIDER: replay
+  LLM_BASE_URL: ""
+  LLM_API: responses
+  LLM_MODEL: gpt-4.1
+  OPENAI_API_KEY: ""
+  ANTHROPIC_API_KEY: ""
+  AZURE_OPENAI_KEY: ""
+  AZURE_OPENAI_ENDPOINT: ""
+  EMBEDDING_PROVIDER: replay
+  EMBEDDING_BASE_URL: ""
+  EMBEDDING_API_KEY: ""
+  EMBEDDING_MODEL: text-embedding-3-small
+  EMBEDDING_DIM: "1536"
+  REPLAY_FIXTURES_DIR: /app/demo/fixtures/replay
+  RECORD: "false"
+  DEMO_TOUR_ENABLED: "true"
+  # Prompt- and schema-shaping configuration, pinned for deterministic replay.
+  A2A_TRANSPORT: a2a
+  MCP_ENABLED: "false"
+  MCP_AUTH_ENABLED: "false"
+  HANDOFF_AUTONOMOUS_MODE: "true"
+  ORCHESTRATION_MODE: tool
+  GUARDRAILS_ENABLED: "true"
+  GUARDRAILS_BLOCK_ON_INJECTION: "false"
+  HITL_ENABLED: "true"
+  RETURN_HITL_THRESHOLD: "500"
+  RETURN_LIFECYCLE_ENABLED: "false"
+  AUTONOMY_ENABLED: "false"
+  MERCHANT_OPS_AGENT_ENABLED: "false"
+  COST_BUDGET_MODE: observe
+  AUTH_MODE: local
+
+services:
+  seeder:
+    environment:
+      <<: *nokey-env
+
+  orchestrator:
+    environment:
+      <<: *nokey-env
+      AGENT_REGISTRY: >-
+        {
+          "product-discovery": "http://agent-services:8081",
+          "order-management": "http://agent-services:8082",
+          "pricing-promotions": "http://agent-services:8083",
+          "review-sentiment": "http://agent-services:8084",
+          "inventory-fulfillment": "http://agent-services:8085"
+        }
+
+  agent-services:
+    environment:
+      <<: *nokey-env

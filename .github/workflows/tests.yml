@@ -1,0 +1,442 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  # Called by release.yml so a version tag re-runs this whole suite against the
+  # tagged commit before anything is published. GitHub Actions has no
+  # cross-workflow `needs:`, so `workflow_call` is the only way to express it.
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: Python · pytest + coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync dependencies
+        working-directory: agents/python
+        # --all-packages pulls in the uv workspace members (ecommerce-mcp-product,
+        # ecommerce-mcp-inventory) — required so tests/test_mcp_oauth_integration.py
+        # can import them; without it, collection fails with ModuleNotFoundError.
+        run: uv sync --all-packages --extra dev
+
+      # The README's MAF version badge must equal the pinned agent-framework-core. Stdlib only.
+      - name: README MAF badge matches the pin
+        run: python3 scripts/check_maf_badge.py --check
+
+      # Keyless and free: builds each agent (no model call) and counts its composed
+      # system prompt + tool schemas per role with tiktoken, against
+      # evals/baselines/prompt_tokens.json. Fails on >10% growth for any agent/role.
+      # After a reviewed, intended change: `uv run python -m evals.prompt_tokens --update-baseline`.
+      # tiktoken downloads its encoding file on first use (public, no credentials).
+      - name: Prompt token budget (keyless)
+        working-directory: agents/python
+        env:
+          LLM_PROVIDER: replay
+          ENVIRONMENT: test
+          JWT_SECRET: ci-eval-jwt-secret-please-rotate-32bytes
+          AGENT_SHARED_SECRET: ci-eval-agent-secret-please-rotate-32b
+        run: uv run python -m evals.prompt_tokens
+
+      # docs/eval-scorecard.md is generated from evals/baselines/python-inproc-replay/. Stdlib only, no model call.
+      # Fix: `uv run --project agents/python python -m scripts.build_eval_scorecard`.
+      - name: Eval scorecard page is current
+        run: python3 -m scripts.build_eval_scorecard --check
+
+      # The capability table in docs/model-providers.md is generated from evals/provider-results/. Stdlib only.
+      # Fix: `uv run --project agents/python python -m scripts.build_provider_table`.
+      - name: Provider capability table is current
+        run: python3 -m scripts.build_provider_table --check
+
+      - name: Run pytest with coverage
+        working-directory: agents/python
+        run: |
+          uv run pytest \
+            --cov \
+            --cov-config=.coveragerc.ci \
+            --cov-report=xml \
+            --cov-report=term-missing \
+            --cov-fail-under=70
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-coverage
+          path: agents/python/coverage.xml
+          retention-days: 30
+
+  # The project's documented lint gate (CONTRIBUTING.md, the PR template). ruff is pinned
+  # in agents/python/pyproject.toml so a new release cannot add findings under a green PR.
+  lint:
+    name: Python · ruff check + format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync dependencies
+        working-directory: agents/python
+        run: uv sync --extra dev
+
+      - name: ruff check
+        working-directory: agents/python
+        run: uv run ruff check .
+
+      - name: ruff format --check
+        working-directory: agents/python
+        run: uv run ruff format --check .
+
+  # Warning-level shellcheck over every repo script so SC2164 (unchecked cd) and SC2034 (unused
+  # variable) cannot return. Style and info findings are not gated. The azure workflow keeps its own
+  # stricter, default-severity pass over the azure scripts.
+  shellcheck:
+    name: Shell - shellcheck (warning)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: |
+          sudo apt-get install -y --no-install-recommends shellcheck
+          shellcheck -x -S warning scripts/*.sh scripts/lib/*.sh scripts/azure/*.sh scripts/azure/lib/*.sh
+
+  mcp-package-tests:
+    name: MCP packages · smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Registration/import smoke tests only — no testcontainer Postgres needed.
+    # Integration-marked tests are skipped here (`-m "not integration"`) and run
+    # by mcp-package-integration below.
+    strategy:
+      matrix:
+        package:
+          - { name: ecommerce-mcp-product, dir: packages/mcp-product }
+          - { name: ecommerce-mcp-inventory, dir: packages/mcp-inventory }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync package deps
+        working-directory: agents/python
+        run: uv sync --frozen --all-packages --extra dev
+
+      - name: Run smoke tests (skip integration)
+        working-directory: agents/python
+        run: uv run pytest ${{ matrix.package.dir }}/tests -m "not integration" -v
+
+      # The publish workflow (publish-mcp.yml) runs only on a tag, so everything it depends on is proven
+      # here on every change: the package builds, its metadata renders on PyPI, and the built wheel
+      # installs into an empty environment with a working console script.
+      - name: Build sdist and wheel
+        working-directory: agents/python
+        run: uv build ${{ matrix.package.dir }} --out-dir dist/${{ matrix.package.name }}
+
+      - name: Check package metadata (twine)
+        working-directory: agents/python
+        run: uvx twine@7.0.0 check --strict dist/${{ matrix.package.name }}/*
+
+      - name: Install the wheel into a clean environment and start the entry point
+        working-directory: agents/python
+        run: |
+          uv venv --python 3.12 /tmp/wheel-venv
+          uv pip install --python /tmp/wheel-venv/bin/python dist/${{ matrix.package.name }}/*.whl
+          /tmp/wheel-venv/bin/${{ matrix.package.name }} --help
+
+  mcp-package-integration:
+    name: MCP packages · integration (Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One invocation per package, not `pytest packages/*/tests`: both packages
+    # have a `tests` package with its own conftest, and pytest refuses to load
+    # two of them in one run (ImportPathMismatchError). Testcontainers uses the
+    # runner's Docker daemon.
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - { name: ecommerce-mcp-product, dir: packages/mcp-product }
+          - { name: ecommerce-mcp-inventory, dir: packages/mcp-inventory }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync package deps
+        working-directory: agents/python
+        run: uv sync --frozen --all-packages --extra dev
+
+      - name: Run integration tests
+        working-directory: agents/python
+        run: uv run pytest ${{ matrix.package.dir }}/tests -m integration -v
+
+  dotnet-tests:
+    name: .NET · dotnet test + coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore
+        working-directory: agents/dotnet
+        run: dotnet restore ECommerceAgents.sln
+
+      - name: Build
+        working-directory: agents/dotnet
+        run: dotnet build ECommerceAgents.sln --configuration Release --no-restore
+
+      - name: Test
+        working-directory: agents/dotnet
+        run: |
+          dotnet test ECommerceAgents.sln \
+            --configuration Release \
+            --no-build \
+            --logger "trx;LogFileName=test-results.trx" \
+            --collect:"XPlat Code Coverage" \
+            --results-directory TestResults
+
+      - name: Upload .NET test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dotnet-test-results
+          path: agents/dotnet/TestResults/
+          retention-days: 30
+
+  # B-13/B-14: the two stacks speak the same A2A 1.0 wire and the same signed user-context token. Real
+  # specialists on real sockets around scripted models (no key, no database, no Docker), driven by the other
+  # stack's clients, in both directions. See scripts/a2a-interop.sh and docs/a2a.md.
+  a2a-interop:
+    name: A2A interop · Python ⇄ .NET (keyless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12
+        run: uv python install 3.12
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Sync Python dependencies
+        working-directory: agents/python
+        run: uv sync --all-packages --extra dev
+
+      - name: Interop, both directions
+        run: scripts/a2a-interop.sh
+
+  web-tests:
+    name: Web · typecheck + lint + test + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.15.0
+
+      - name: Setup Node 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        # pnpm-workspace.yaml's committed allowBuilds denies msw/sharp/
+        # unrs-resolver's postinstall scripts explicitly (see #7) — without
+        # it, a fresh install hits pnpm's interactive build-approval gate
+        # and fails outright in a non-interactive CI shell.
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit / component tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  # The full Playwright suite (the other specs under web/e2e/) is intentionally
+  # not run in CI: it needs the live stack (docker compose: Postgres + Redis +
+  # all agents) and, unless that stack runs with LLM_PROVIDER=replay, a real
+  # OPENAI_API_KEY. Run it locally with: cd web && pnpm exec playwright test
+  #
+  # web-ui-smoke below is the exception. ui-smoke.spec.ts stubs `**/api/**` and
+  # seeds auth in localStorage, not-found.spec.ts hits a public route, and
+  # a11y.spec.ts runs axe over the pages that render without a backend, so all
+  # three run against the production build alone. No model key, no backend.
+  # Each runs on the desktop and the mobile-chromium project (playwright.config.ts).
+  web-ui-smoke:
+    name: Web · Playwright UI smoke (no backend)
+    # Pinned, not ubuntu-latest: the Playwright version in web/pnpm-lock.yaml
+    # (1.59) cannot install Chromium's system dependencies on Ubuntu 26.04,
+    # which ubuntu-latest now resolves to. Move this with the Playwright bump.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.15.0
+
+      - name: Setup Node 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start the production server
+        run: |
+          nohup pnpm start > next-start.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:3000/login && exit 0
+            sleep 1
+          done
+          cat next-start.log
+          exit 1
+
+      - name: Run UI smoke specs
+        run: pnpm exec playwright test e2e/ui-smoke.spec.ts e2e/not-found.spec.ts e2e/a11y.spec.ts --trace off
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-ui-smoke-results
+          path: web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  workflow-visualization-drift:
+    name: Workflow diagrams · drift check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Gated on an explicit flag until visualization lands in Phase 7.
+    if: ${{ vars.WORKFLOW_VISUALIZATION_ON_BUILD == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Sync deps
+        working-directory: agents/python
+        run: uv sync --extra dev
+
+      - name: Regenerate diagrams
+        working-directory: agents/python
+        run: uv run python ../../scripts/visualize_workflows.py
+
+      - name: Fail on uncommitted diff
+        run: |
+          if ! git diff --quiet docs/workflows/; then
+            echo "::error::workflow diagrams are out of date. Re-run scripts/visualize_workflows.py and commit."
+            git diff docs/workflows/
+            exit 1
+          fi
+
+  # ── Publish rolling images, only after the suite is green ──────────────────
+  #
+  # This is the gate. build-images.yml no longer decides to publish anything on
+  # its own; it exposes `workflow_call` and this job is what grants it, after
+  # `needs:` on every test job above.
+  #
+  # Deliberately NOT in `needs`:
+  #   workflow-visualization-drift  — gated behind vars.WORKFLOW_VISUALIZATION_ON_BUILD,
+  #     so it is skipped on most runs, and a skipped dependency would skip this job too.
+  #   evals.yml / tutorials.yml     — they gate the pull request, not the image. Tutorial
+  #     CI has nothing to do with the contents of these images, and coupling them means a
+  #     broken tutorial chapter blocks a security fix from shipping.
+  publish-main:
+    name: Publish :main images
+    needs: [lint, python-tests, mcp-package-tests, mcp-package-integration, dotnet-tests, web-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-images.yml
+    with:
+      publish: true
+      tag_mode: main
+    secrets: inherit

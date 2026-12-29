@@ -1,0 +1,21 @@
+flowchart TD
+	__start__([<p>__start__</p>]):::first
+	fan-out(fan-out)
+	reviews(reviews)
+	stock(stock)
+	price-history(price-history)
+	merge-and-ship(merge-and-ship)
+	synthesis(synthesis)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> fan-out;
+	fan-out -.-> price-history;
+	fan-out -.-> reviews;
+	fan-out -.-> stock;
+	merge-and-ship --> synthesis;
+	price-history --> merge-and-ship;
+	reviews --> merge-and-ship;
+	stock --> merge-and-ship;
+	synthesis --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

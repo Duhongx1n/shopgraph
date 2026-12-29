@@ -1,0 +1,19 @@
+digraph "pre-purchase" {
+  "__end__";
+  "__start__";
+  "fan-out";
+  "merge-and-ship";
+  "price-history";
+  "reviews";
+  "stock";
+  "synthesis";
+  "__start__" -> "fan-out";
+  "fan-out" -> "price-history" [style="dashed"];
+  "fan-out" -> "reviews" [style="dashed"];
+  "fan-out" -> "stock" [style="dashed"];
+  "merge-and-ship" -> "synthesis";
+  "price-history" -> "merge-and-ship";
+  "reviews" -> "merge-and-ship";
+  "stock" -> "merge-and-ship";
+  "synthesis" -> "__end__";
+}
