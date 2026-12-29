@@ -67,6 +67,18 @@ function Assistant() {
                 return next;
               });
             },
+            onReplayMiss: (miss) => {
+              setMessages((m) => {
+                const next = [...m];
+                const last = next[next.length - 1];
+                if (last?.role === "assistant" && !last.content) {
+                  last.content =
+                    miss.message ||
+                    "This demo replays recorded answers, and this question was not one of them. Pick one of the suggested prompts, or run the stack with your own model key to ask anything.";
+                }
+                return next;
+              });
+            },
           },
         );
       } catch {
@@ -147,11 +159,11 @@ function Assistant() {
                         : "bg-muted text-foreground",
                     )}
                   >
-                    {m.role === "assistant" && !m.content ? (
+                    {m.role === "assistant" && !m.content && streaming && i === messages.length - 1 ? (
                       <Loader2 className="size-4 animate-spin text-muted-foreground" />
                     ) : m.role === "assistant" ? (
                       <RichMessage
-                        content={m.content}
+                        content={m.content || "No response received. Please try again."}
                         streaming={streaming && i === messages.length - 1}
                         onAction={(text) => send(text)}
                       />
