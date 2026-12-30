@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useLoadEffect } from "@/lib/use-load-effect";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { asArray, asNumber } from "@/lib/guards";
 import { ErrorState } from "@/components/error-state";
@@ -76,6 +77,11 @@ const SORT_OPTIONS = [
 export default function ProductsPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { addItem } = useCart();
+  const { t } = useI18n();
+  const sortOptions = SORT_OPTIONS.map((opt) => ({
+    value: opt.value,
+    label: t(`catalog.sort.${opt.value}` as TranslationKey),
+  }));
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -111,12 +117,12 @@ export default function ProductsPage() {
       setCategories(asArray<string>(data?.categories));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load products"
+        err instanceof Error ? err.message : t("catalog.loadFailed")
       );
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, activeCategory, sortBy]);
+  }, [debouncedSearch, activeCategory, sortBy, t]);
 
   useLoadEffect(loadProducts, Boolean(user));
 
@@ -128,8 +134,8 @@ export default function ProductsPage() {
     <PageContainer>
       <PageHeader
         icon={ShoppingBag}
-        title="Products"
-        description="Browse the catalog across every category."
+        title={t("common.products")}
+        description={t("catalog.subtitle")}
       />
 
       {/* Search + sort */}
@@ -137,8 +143,8 @@ export default function ProductsPage() {
         <div className="relative max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search products..."
-            aria-label="Search products"
+            placeholder={t("common.searchProducts")}
+            aria-label={t("common.searchProducts")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -146,15 +152,15 @@ export default function ProductsPage() {
         </div>
 
         <Select
-          items={SORT_OPTIONS}
+          items={sortOptions}
           value={sortBy}
           onValueChange={(v) => v && setSortBy(v)}
         >
-          <SelectTrigger className="w-48" aria-label="Sort products">
-            <SelectValue placeholder="Sort by" />
+          <SelectTrigger className="w-48" aria-label={t("catalog.sortBy")}>
+            <SelectValue placeholder={t("catalog.sortBy")} />
           </SelectTrigger>
           <SelectContent>
-            {SORT_OPTIONS.map((opt) => (
+            {sortOptions.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
                 {opt.label}
               </SelectItem>
@@ -171,7 +177,7 @@ export default function ProductsPage() {
             size="sm"
             onClick={() => setActiveCategory(null)}
           >
-            All
+            {t("common.all")}
           </Button>
           {categories.map((cat) => (
             <Button
@@ -189,7 +195,7 @@ export default function ProductsPage() {
       <div className="mt-6">
         {!loading && !error && products.length > 0 && (
           <p className="mb-4 text-sm text-muted-foreground">
-            Showing {products.length} of {total} products
+            {t("catalog.showingOf", { shown: products.length, total })}
           </p>
         )}
 
@@ -202,17 +208,17 @@ export default function ProductsPage() {
         )}
 
         {error && (
-          <ErrorState inline onRetry={loadProducts} message={error} homeHref="/home" homeLabel="Back to home" />
+          <ErrorState inline onRetry={loadProducts} message={error} homeHref="/home" homeLabel={t("common.backToHome")} />
         )}
 
         {!loading && !error && products.length === 0 && (
           <EmptyState
             icon={Package}
-            title={filtered ? "No matching products" : "No products yet"}
+            title={filtered ? t("catalog.emptyNoMatch") : t("catalog.emptyNoProducts")}
             description={
               filtered
-                ? "Try a different search or category."
-                : "Products will appear here once the catalog is stocked."
+                ? t("catalog.emptyNoMatchDesc")
+                : t("catalog.emptyNoProductsDesc")
             }
           >
             {filtered && (
@@ -223,7 +229,7 @@ export default function ProductsPage() {
                   setActiveCategory(null);
                 }}
               >
-                Clear filters
+                {t("common.clearFilters")}
               </Button>
             )}
           </EmptyState>

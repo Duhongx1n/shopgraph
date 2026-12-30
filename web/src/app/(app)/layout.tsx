@@ -8,11 +8,14 @@ import { DesktopSidebar, MobileSidebar } from "@/components/sidebar";
 import { TopBar } from "@/components/top-bar";
 import { CommandPalette, openCommandPalette } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
       >
-        Skip to main content
+        {t("common.skipToContent")}
       </a>
       <CommandPalette />
       <div className="flex h-screen overflow-hidden">
@@ -52,13 +55,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {/* Mobile header */}
           <header className="flex h-14 items-center gap-2 border-b bg-background px-4 lg:hidden">
             <MobileSidebar />
-            <span className="truncate text-sm font-semibold">E-Commerce Agents</span>
-            {/* Search and theme live in the desktop top bar, which is hidden
-                below lg — without these a phone has neither. */}
+            <span className="truncate text-sm font-semibold">{t("brand.name")}</span>
+            {/* Search, language and theme live in the desktop top bar, which is hidden
+                below lg — without these a phone has none. */}
             <div className="ml-auto flex items-center gap-1">
-              <Button variant="ghost" size="icon" aria-label="Search" onClick={openCommandPalette}>
+              <Button variant="ghost" size="icon" aria-label={t("common.search")} onClick={openCommandPalette}>
                 <Search className="size-5" />
               </Button>
+              <LanguageToggle />
               <ThemeToggle />
             </div>
           </header>

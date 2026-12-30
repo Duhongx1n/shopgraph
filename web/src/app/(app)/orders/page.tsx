@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useLoadEffect } from "@/lib/use-load-effect";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { api, type OrderSummary as Order } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -61,6 +62,7 @@ function OrderCardSkeleton() {
 
 export default function OrdersPage() {
   const { user, isLoading: authLoading } = useAuth();
+  const { t } = useI18n();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
@@ -77,23 +79,26 @@ export default function OrdersPage() {
       setTotal(data.total);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load orders"
+        err instanceof Error ? err.message : t("orders.loadFailed")
       );
     } finally {
       setLoading(false);
     }
-  }, [activeStatus]);
+  }, [activeStatus, t]);
 
   useLoadEffect(loadOrders, Boolean(user));
 
   if (authLoading || !user) return null;
 
+  const statusTabLabel = (value: string) =>
+    t(`orders.status.${value || "all"}` as TranslationKey);
+
   return (
     <PageContainer>
-      <PageHeader icon={Package} title="Orders" description="Track and manage everything you have ordered." />
+      <PageHeader icon={Package} title={t("orders.title")} description={t("orders.subtitle")} />
 
       {/* Status filter */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("orders.filterAria")}>
         {STATUS_TABS.map((tab) => (
           <Button
             key={tab.value}
@@ -102,7 +107,7 @@ export default function OrdersPage() {
             aria-pressed={activeStatus === tab.value}
             onClick={() => setActiveStatus(tab.value)}
           >
-            {tab.label}
+            {statusTabLabel(tab.value)}
           </Button>
         ))}
       </div>
@@ -110,7 +115,7 @@ export default function OrdersPage() {
       <div className="mt-6">
         {!loading && !error && orders.length > 0 && (
           <p className="mb-4 text-sm text-muted-foreground">
-            {total} order{total !== 1 ? "s" : ""}
+            {t("orders.count", { count: total })}
           </p>
         )}
 
@@ -123,22 +128,26 @@ export default function OrdersPage() {
         )}
 
         {error && (
-          <ErrorState inline message={error} onRetry={loadOrders} homeHref="/home" homeLabel="Back to home" />
+          <ErrorState inline message={error} onRetry={loadOrders} homeHref="/home" homeLabel={t("common.backToHome")} />
         )}
 
         {!loading && !error && orders.length === 0 && (
           <EmptyState
             icon={Package}
-            title={activeStatus ? `No ${getStatusLabel(activeStatus).toLowerCase()} orders` : "No orders yet"}
-            description={activeStatus ? "Try another status." : "Orders you place show up here."}
+            title={
+              activeStatus
+                ? t("orders.emptyStatusTitle", { status: statusTabLabel(activeStatus) || getStatusLabel(activeStatus) })
+                : t("orders.emptyTitle")
+            }
+            description={activeStatus ? t("orders.emptyStatusDesc") : t("orders.emptyDesc")}
           >
             {activeStatus ? (
               <Button variant="outline" onClick={() => setActiveStatus("")}>
-                View all orders
+                {t("orders.viewAll")}
               </Button>
             ) : (
               <Link href="/products" className={cn(buttonVariants({ variant: "outline" }))}>
-                Browse products
+                {t("common.browseProducts")}
               </Link>
             )}
           </EmptyState>
@@ -155,14 +164,14 @@ export default function OrdersPage() {
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-sm font-semibold text-foreground">
-                        Order {orderLabel(order)}
+                        {t("orders.orderPrefix")} {orderLabel(order)}
                       </span>
                       <OrderStatusBadge status={order.status} />
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                       <span>{formatDate(order.date)}</span>
                       <span>
-                        {order.item_count} item{order.item_count !== 1 ? "s" : ""}
+                        {t("orders.itemsCount", { count: order.item_count })}
                       </span>
                       {order.carrier && (
                         <span className="flex items-center gap-1">

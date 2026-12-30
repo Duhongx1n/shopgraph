@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Store, Search, Bot } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { CartProvider } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { LanguageToggle } from "@/components/ui/language-toggle";
 
 /**
  * Public storefront shell (no auth guard). Header adapts: "Sign in" when
@@ -16,6 +18,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
  */
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
   const [q, setQ] = useState("");
 
@@ -39,7 +42,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
               <Store className="size-4 text-primary-foreground" />
             </div>
             <span className="hidden text-sm font-semibold tracking-tight sm:inline">
-              E-Commerce Agents
+              {t("brand.name")}
             </span>
           </Link>
 
@@ -49,8 +52,8 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search…"
-                aria-label="Search products"
+                placeholder={t("common.search")}
+                aria-label={t("common.searchProducts")}
                 className="h-9 w-full rounded-lg border bg-muted/40 pl-9 pr-3 text-sm outline-none transition-colors focus:border-ring focus:bg-background"
               />
             </div>
@@ -58,18 +61,19 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
 
           <nav className="flex items-center gap-1.5">
             <Button render={<Link href="/shop/products" />} variant="ghost" size="sm">
-              Products
+              {t("common.products")}
             </Button>
+            <LanguageToggle />
             <ThemeToggle />
             {user ? (
-              <Link href="/home" aria-label="Your account" className="rounded-full focus-visible:ring-2 focus-visible:ring-ring">
+              <Link href="/home" aria-label={t("common.yourAccount")} className="rounded-full focus-visible:ring-2 focus-visible:ring-ring">
                 <Avatar className="size-8">
                   <AvatarFallback className="text-xs">{initials}</AvatarFallback>
                 </Avatar>
               </Link>
             ) : (
               <Button render={<Link href="/login" />} size="sm">
-                Sign in
+                {t("common.signIn")}
               </Button>
             )}
           </nav>
@@ -82,12 +86,12 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:px-6">
           <p className="flex items-center gap-1.5">
             <Bot className="size-3.5 text-primary" aria-hidden />
-            Demo store with an AI shopping assistant
+            {t("shopLayout.footerTagline")}
           </p>
           <div className="flex items-center gap-4">
-            <Link href="/" className="hover:text-foreground">About this project</Link>
+            <Link href="/" className="hover:text-foreground">{t("shopLayout.aboutProject")}</Link>
             <Link
-              href="https://github.com/nitin27may/e-commerce-agents"
+              href="https://github.com/Duhongx1n/shopgraph"
               className="hover:text-foreground"
             >
               GitHub

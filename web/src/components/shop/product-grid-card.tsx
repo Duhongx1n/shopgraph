@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/images";
 import { cardHover } from "@/lib/motion";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n";
 
 export interface ShopProduct {
   id: string;
@@ -33,6 +34,7 @@ export function ProductGridCard({
   href?: string;
 }) {
   const reduce = useReducedMotion();
+  const { t } = useI18n();
   const discount =
     product.original_price && product.original_price > product.price
       ? Math.round((1 - product.price / product.original_price) * 100)
@@ -57,7 +59,7 @@ export function ProductGridCard({
           />
           {discount > 0 && (
             <Badge variant="destructive-solid" className="absolute left-2 top-2">
-              Save {discount}%
+              {t("product.savePct", { pct: discount })}
             </Badge>
           )}
         </div>
@@ -86,7 +88,7 @@ export function ProductGridCard({
           </div>
           {product.in_stock === false && (
             <p className="mt-1 text-xs font-medium text-destructive">
-              Out of stock
+              {t("product.outOfStock")}
             </p>
           )}
         </div>

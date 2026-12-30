@@ -8,6 +8,7 @@ import { api, type AgentStep, type GroundingReport } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { RichMessage } from "@/components/chat/rich-message";
 import { WaitingStatus } from "@/components/chat/waiting-status";
+import { useI18n } from "@/lib/i18n";
 
 interface Msg {
   role: "user" | "assistant";
@@ -16,20 +17,21 @@ interface Msg {
   grounding?: GroundingReport;
 }
 
-const STARTERS = [
-  "Find me wireless headphones under $300",
-  "What are today's best deals?",
-  "Compare the top-rated coffee makers",
-  "Recommend a gift for a runner",
-];
-
 function Assistant() {
+  const { t } = useI18n();
   const params = useSearchParams();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sentInitial = useRef(false);
+
+  const starters = [
+    t("assistant.starter1"),
+    t("assistant.starter2"),
+    t("assistant.starter3"),
+    t("assistant.starter4"),
+  ];
 
   const send = useCallback(
     async (text: string) => {
@@ -73,9 +75,7 @@ function Assistant() {
                 const next = [...m];
                 const last = next[next.length - 1];
                 if (last?.role === "assistant" && !last.content) {
-                  last.content =
-                    miss.message ||
-                    "This demo replays recorded answers, and this question was not one of them. Pick one of the suggested prompts, or run the stack with your own model key to ask anything.";
+                  last.content = miss.message || t("assistant.replayMissFallback");
                 }
                 return next;
               });
@@ -87,7 +87,7 @@ function Assistant() {
           const next = [...m];
           const last = next[next.length - 1];
           if (last?.role === "assistant" && !last.content) {
-            last.content = "Sorry — I couldn't reach the assistant. Please try again.";
+            last.content = t("assistant.errUnreachable");
           }
           return next;
         });
@@ -95,7 +95,7 @@ function Assistant() {
         setStreaming(false);
       }
     },
-    [streaming],
+    [streaming, t],
   );
 
   // Auto-send a prompt passed via ?prompt= (e.g. from a product page).
@@ -119,13 +119,12 @@ function Assistant() {
             <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10">
               <Bot className="size-6 text-primary" aria-hidden />
             </div>
-            <h1 className="mt-4 text-xl font-bold tracking-tight">Shopping assistant</h1>
+            <h1 className="mt-4 text-xl font-bold tracking-tight">{t("assistant.title")}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Describe what you want and the assistant will search, compare, and recommend.
-              Sign in for orders, tracking, and returns.
+              {t("assistant.subtitle")}
             </p>
             <div className="mt-6 grid gap-2 sm:grid-cols-2">
-              {STARTERS.map((s) => (
+              {starters.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -164,7 +163,7 @@ function Assistant() {
                       <WaitingStatus steps={m.steps} />
                     ) : m.role === "assistant" ? (
                       <RichMessage
-                        content={m.content || "No response received. Please try again."}
+                        content={m.content || t("assistant.emptyFallback")}
                         streaming={streaming && i === messages.length - 1}
                         onAction={(text) => send(text)}
                       />
@@ -202,21 +201,22 @@ function Assistant() {
               }
             }}
             rows={1}
-            placeholder="Ask about products…"
+            placeholder={t("assistant.placeholder")}
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
           />
           <button
             type="submit"
             disabled={!input.trim() || streaming}
-            aria-label="Send"
+            aria-label={t("assistant.sendAria")}
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {streaming ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
           </button>
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">
-          Discovery is open to everyone.{" "}
-          <Link href="/login" className="text-primary hover:underline">Sign in</Link> for orders & returns.
+          {t("assistant.footerPrefix")}{" "}
+          <Link href="/login" className="text-primary hover:underline">{t("common.signIn")}</Link>{" "}
+          {t("assistant.footerSuffix")}
         </p>
       </form>
     </div>

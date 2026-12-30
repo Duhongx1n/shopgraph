@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import { useI18n } from "@/lib/i18n";
 import { pageEnter, listStagger, listItem, instant } from "@/lib/motion";
 
 const REPO_URL = "https://github.com/nitin27may/e-commerce-agents";
@@ -49,6 +51,7 @@ const STACK = [
 
 export function Landing() {
   const reduce = useReducedMotion();
+  const { t } = useI18n();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted">
@@ -59,17 +62,18 @@ export function Landing() {
             <Store className="size-4 text-primary-foreground" />
           </div>
           <span className="text-sm font-semibold tracking-tight">
-            E-Commerce Agents
+            {t("brand.name")}
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           <ThemeToggle />
           <Button render={<Link href={REPO_URL} />} variant="ghost" size="sm">
             <span className="max-sm:sr-only">GitHub</span>
             <ArrowRight className="size-3.5" />
           </Button>
           <Button render={<Link href="/login" />} size="sm">
-            Sign in
+            {t("common.signIn")}
           </Button>
         </div>
       </header>

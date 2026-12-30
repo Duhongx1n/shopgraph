@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import {
   toastCouponApplied,
@@ -82,6 +83,7 @@ function SummarySkeleton() {
 export default function CartPage() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
+  const { t } = useI18n();
   const { cart, itemCount, isLoading, updateItem, removeItem, refreshCart } =
     useCart();
 
@@ -105,7 +107,7 @@ export default function CartPage() {
       setCouponInput("");
       toastCouponApplied(code);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to apply coupon";
+      const msg = err instanceof Error ? err.message : t("cart.couponApplyFailed");
       setCouponError(msg);
       toastCouponFailed(msg);
     } finally {
@@ -121,7 +123,7 @@ export default function CartPage() {
       await refreshCart();
     } catch (err) {
       setCouponError(
-        err instanceof Error ? err.message : "Failed to remove coupon"
+        err instanceof Error ? err.message : t("cart.couponRemoveFailed")
       );
     } finally {
       setCouponLoading(false);
@@ -149,7 +151,7 @@ export default function CartPage() {
     setUpdatingItems((prev) => new Set(prev).add(itemId));
     try {
       await removeItem(itemId);
-      toastCartRemoved("Item removed");
+      toastCartRemoved(t("cart.itemRemoved"));
     } finally {
       setUpdatingItems((prev) => {
         const next = new Set(prev);
@@ -164,11 +166,11 @@ export default function CartPage() {
   const header = (
     <PageHeader
       icon={ShoppingCart}
-      title="Cart"
+      title={t("cart.title")}
       description={
         isLoading
-          ? "Loading your cart..."
-          : `${itemCount} item${itemCount !== 1 ? "s" : ""}`
+          ? t("cart.loading")
+          : t("cart.itemCount", { count: itemCount })
       }
     />
   );
@@ -179,10 +181,10 @@ export default function CartPage() {
         {header}
         <EmptyState
           icon={ShoppingBag}
-          title="Your cart is empty"
-          description="Products you add to your cart show up here."
+          title={t("cart.emptyTitle")}
+          description={t("cart.emptyDesc")}
         >
-          <Button onClick={() => router.push("/products")}>Browse products</Button>
+          <Button onClick={() => router.push("/products")}>{t("common.browseProducts")}</Button>
         </EmptyState>
       </PageContainer>
     );
@@ -280,13 +282,13 @@ export default function CartPage() {
                           {outOfStock && (
                             <div className="flex items-center gap-1 text-xs text-destructive">
                               <AlertTriangle className="size-3" />
-                              Out of stock
+                              {t("product.outOfStock")}
                             </div>
                           )}
                           {lowStock && (
                             <div className={cn("flex items-center gap-1 text-xs", TONE_TEXT_CLASS.warning)}>
                               <AlertTriangle className="size-3" />
-                              Only {item.available_qty} left
+                              {t("product.onlyLeft", { qty: item.available_qty ?? 0 })}
                             </div>
                           )}
 
@@ -349,12 +351,12 @@ export default function CartPage() {
             <div className="lg:sticky lg:top-6 lg:self-start">
               <Card>
                 <CardHeader>
-                  <CardTitle>Order summary</CardTitle>
+                  <CardTitle>{t("cart.orderSummary")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Subtotal */}
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="text-muted-foreground">{t("cart.subtotal")}</span>
                     <span className="tabular-nums text-foreground">
                       {formatPrice(cart!.subtotal)}
                     </span>
@@ -383,15 +385,15 @@ export default function CartPage() {
                           {couponLoading ? (
                             <Loader2 className="size-3 animate-spin" />
                           ) : (
-                            "Remove"
+                            t("cart.remove")
                           )}
                         </Button>
                       </div>
                     ) : (
                       <div className="flex gap-2">
                         <Input
-                          placeholder="Coupon code"
-                          aria-label="Coupon code"
+                          placeholder={t("cart.couponPlaceholder")}
+                          aria-label={t("cart.couponPlaceholder")}
                           value={couponInput}
                           onChange={(e) => {
                             setCouponInput(e.target.value);
@@ -412,7 +414,7 @@ export default function CartPage() {
                           {couponLoading ? (
                             <Loader2 className="size-3 animate-spin" />
                           ) : (
-                            "Apply"
+                            t("cart.apply")
                           )}
                         </Button>
                       </div>
@@ -425,7 +427,7 @@ export default function CartPage() {
                   {/* Discount */}
                   {cart!.discount_amount > 0 && (
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Discount</span>
+                      <span className="text-muted-foreground">{t("cart.discount")}</span>
                       <span className={cn("tabular-nums", TONE_TEXT_CLASS.success)}>
                         -{formatPrice(cart!.discount_amount)}
                       </span>
@@ -437,7 +439,7 @@ export default function CartPage() {
                   {/* Total */}
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-muted-foreground">
-                      Total
+                      {t("cart.total")}
                     </span>
                     <span className="text-xl font-semibold tabular-nums text-foreground">
                       {formatPrice(cart!.total)}
@@ -450,7 +452,7 @@ export default function CartPage() {
                     size="xl"
                     onClick={() => router.push("/checkout")}
                   >
-                    Proceed to checkout
+                    {t("cart.checkout")}
                     <ArrowRight data-icon="inline-end" />
                   </Button>
 
@@ -460,7 +462,7 @@ export default function CartPage() {
                       href="/products"
                       className="text-sm text-muted-foreground hover:text-primary hover:underline"
                     >
-                      Continue shopping
+                      {t("cart.continueShopping")}
                     </Link>
                   </div>
                 </CardContent>

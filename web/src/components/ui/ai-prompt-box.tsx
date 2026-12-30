@@ -5,6 +5,7 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { ArrowUp, Check, ChevronDown, Paperclip, Square, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 // ─── Tooltip ─────────────────────────────────────────────────────────────────
 
@@ -82,6 +83,7 @@ export interface PromptInputBoxProps {
 
 export const PromptInputBox = React.forwardRef<HTMLDivElement, PromptInputBoxProps>(
   ({ onSend, isLoading = false, className, disabled = false, suggestions = [], showSpecialistPicker = false }, ref) => {
+    const { t } = useI18n();
     const [input, setInput] = React.useState("");
     const [agentMode, setAgentMode] = React.useState<string | null>(null);
     const [attachedFile, setAttachedFile] = React.useState<File | null>(null);
@@ -96,7 +98,9 @@ export const PromptInputBox = React.forwardRef<HTMLDivElement, PromptInputBoxPro
     // Without the picker nothing can pin a mode, so a turn always routes automatically.
     const effectiveMode = showSpecialistPicker ? agentMode : null;
     const currentMode = AGENT_MODES.find((m) => m.id === effectiveMode) ?? AGENT_MODES[0];
-    const placeholder = currentMode.placeholder;
+    const modeKey = (id: string | null) => id ?? "auto";
+    const modeLabel = (id: string | null) => t(`prompt.mode.${modeKey(id)}` as TranslationKey);
+    const placeholder = t(`prompt.placeholder.${modeKey(currentMode.id)}` as TranslationKey);
 
     // Auto-resize textarea
     React.useEffect(() => {
@@ -291,7 +295,7 @@ export const PromptInputBox = React.forwardRef<HTMLDivElement, PromptInputBoxPro
                           disabled={isDisabled}
                           aria-haspopup="listbox"
                           aria-expanded={modeMenuOpen}
-                          aria-label={`Specialist: ${currentMode.label}`}
+                          aria-label={`Specialist: ${modeLabel(currentMode.id)}`}
                           className={cn(
                             "flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
                             agentMode === null
@@ -299,12 +303,12 @@ export const PromptInputBox = React.forwardRef<HTMLDivElement, PromptInputBoxPro
                               : "bg-primary text-primary-foreground hover:bg-primary/90"
                           )}
                         >
-                          {currentMode.label}
+                          {modeLabel(currentMode.id)}
                           <ChevronDown className={cn("h-3 w-3 transition-transform", modeMenuOpen && "rotate-180")} />
                         </button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        {agentMode === null ? "Route automatically" : `Pinned to ${currentMode.label}`}
+                        {agentMode === null ? "Route automatically" : `Pinned to ${modeLabel(currentMode.id)}`}
                       </TooltipContent>
                     </Tooltip>
 
@@ -337,7 +341,7 @@ export const PromptInputBox = React.forwardRef<HTMLDivElement, PromptInputBoxPro
                                   : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                               )}
                             >
-                              {mode.label}
+                              {modeLabel(mode.id)}
                               {agentMode === mode.id && <Check className="h-3 w-3 shrink-0" />}
                             </button>
                           ))}

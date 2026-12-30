@@ -15,10 +15,14 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useI18n } from "@/lib/i18n";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export default function SignupPage() {
   const router = useRouter();
   const { signup } = useAuth();
+  const { t } = useI18n();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,12 +35,12 @@ export default function SignupPage() {
     setError("");
 
     if (!name || !email || !password) {
-      setError("All fields are required.");
+      setError(t("auth.errAllFields"));
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+      setError(t("auth.errPasswordLength"));
       return;
     }
 
@@ -48,7 +52,7 @@ export default function SignupPage() {
       const message =
         err instanceof Error
           ? err.message
-          : "Signup failed. Please try again.";
+          : t("auth.errSignupFailed");
       setError(message);
     } finally {
       setIsLoading(false);
@@ -56,29 +60,33 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted px-4">
+      <div className="absolute right-4 top-4 flex items-center gap-1.5">
+        <LanguageToggle />
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link
             href="/shop"
-            aria-label="Go to the store"
+            aria-label={t("auth.goToStore")}
             className="mx-auto mb-4 flex size-10 items-center justify-center rounded-xl bg-primary"
           >
             <Store className="size-5 text-primary-foreground" aria-hidden />
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            E-Commerce Agents
+            {t("brand.name")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Create your account to get started.
+            {t("auth.signUpTagline")}
           </p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Sign up</CardTitle>
+            <CardTitle className="text-lg">{t("auth.signUpTitle")}</CardTitle>
             <CardDescription>
-              Fill in the details below to create your account.
+              {t("auth.signUpDesc")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -90,11 +98,11 @@ export default function SignupPage() {
               )}
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="name">Name</Label>
+                <Label htmlFor="name">{t("auth.name")}</Label>
                 <Input
                   id="name"
                   type="text"
-                  placeholder="Your name"
+                  placeholder={t("auth.namePlaceholder")}
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -103,11 +111,11 @@ export default function SignupPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("auth.email")}</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder={t("auth.emailPlaceholder")}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -116,11 +124,11 @@ export default function SignupPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("auth.password")}</Label>
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Min. 6 characters"
+                  placeholder={t("auth.passwordMinPlaceholder")}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -134,16 +142,16 @@ export default function SignupPage() {
                 disabled={isLoading}
                 className="mt-2 w-full"
               >
-                {isLoading ? "Creating account..." : "Create account"}
+                {isLoading ? t("auth.creatingAccount") : t("auth.createAccount")}
               </Button>
 
               <p className="text-center text-sm text-muted-foreground">
-                Already have an account?{" "}
+                {t("auth.haveAccount")}{" "}
                 <Link
                   href="/login"
                   className="font-medium text-primary hover:underline"
                 >
-                  Sign in
+                  {t("common.signIn")}
                 </Link>
               </p>
             </form>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth-context";
+import { I18nProvider } from "@/lib/i18n";
 import { PreviewBanner } from "@/components/preview-banner";
 import { PREVIEW } from "@/lib/preview/config";
 import "./globals.css";
@@ -12,8 +13,8 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
-const title = "E-Commerce Agents";
-const description = "Multi-agent e-commerce platform powered by Microsoft Agent Framework";
+const title = "ShopGraph";
+const description = "Multi-agent e-commerce platform powered by LangGraph";
 
 export const metadata: Metadata = {
   // Absolute base for the Open Graph image (app/opengraph-image.tsx). Set NEXT_PUBLIC_SITE_URL where the
@@ -32,7 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="zh-CN"
       className={`${inter.variable} h-full antialiased`}
       data-preview={PREVIEW ? "" : undefined}
       suppressHydrationWarning
@@ -44,8 +45,10 @@ export default function RootLayout({
             __html: `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`,
           }}
         />
-        <PreviewBanner />
-        <AuthProvider>{children}</AuthProvider>
+        <I18nProvider>
+          <PreviewBanner />
+          <AuthProvider>{children}</AuthProvider>
+        </I18nProvider>
         <Toaster
           position="bottom-right"
           richColors

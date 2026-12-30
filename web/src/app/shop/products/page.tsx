@@ -11,8 +11,10 @@ import { cn } from "@/lib/utils";
 import { SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { useI18n } from "@/lib/i18n";
 
 function Catalog() {
+  const { t } = useI18n();
   const params = useSearchParams();
   const search = params.get("search") ?? "";
   const category = params.get("category") ?? "";
@@ -33,17 +35,17 @@ function Catalog() {
   useLoadEffect(loadProducts, true);
 
   const heading = search
-    ? `Results for “${search}”`
+    ? t("catalog.resultsFor", { query: search })
     : category
       ? category
-      : "All products";
+      : t("catalog.allProducts");
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">{heading}</h1>
         <p className="text-sm text-muted-foreground">
-          {products == null ? "Loading…" : `${products.length} products`}
+          {products == null ? t("common.loading") : t("catalog.count", { count: products.length })}
         </p>
       </div>
 
@@ -57,7 +59,7 @@ function Catalog() {
               !category && !search ? "border-primary/40 bg-primary/10 text-primary" : "bg-card",
             )}
           >
-            All
+            {t("common.all")}
           </Link>
           {categories.map((c) => (
             <Link
@@ -81,9 +83,9 @@ function Catalog() {
           ))}
         </div>
       ) : products.length === 0 ? (
-        <EmptyState icon={SearchX} title="No products found" description="Try another search or category.">
+        <EmptyState icon={SearchX} title={t("catalog.emptyTitle")} description={t("catalog.emptyDesc")}>
           <Button render={<Link href="/shop/products" />} variant="outline" size="sm">
-            Clear filters
+            {t("common.clearFilters")}
           </Button>
         </EmptyState>
       ) : (

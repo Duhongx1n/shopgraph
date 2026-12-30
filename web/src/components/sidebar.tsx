@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Store, LogOut, Menu } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -21,10 +22,12 @@ import { NotificationBell } from "@/components/notification-bell";
 
 function NavLink({
   item,
+  label,
   isActive,
   onClick,
 }: {
   item: NavItem;
+  label: string;
   isActive: boolean;
   onClick?: () => void;
 }) {
@@ -50,7 +53,7 @@ function NavLink({
             : "text-muted-foreground/70 group-hover/navlink:text-accent-foreground",
         )}
       />
-      <span className="flex-1">{item.label}</span>
+      <span className="flex-1">{label}</span>
       {item.cartBadge && <CartBadge />}
     </Link>
   );
@@ -68,6 +71,7 @@ function CartBadge() {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout, isAdmin, isStaff } = useAuth();
+  const { t } = useI18n();
   const pathname = usePathname();
 
   const isSeller = user?.role === "seller" || isAdmin;
@@ -97,7 +101,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Store className="size-4 text-primary-foreground" />
         </div>
         <span className="flex-1 text-sm font-semibold tracking-tight">
-          E-Commerce Agents
+          {t("brand.name")}
         </span>
         {user && <NotificationBell />}
       </div>
@@ -110,12 +114,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           {groups.map((group) => (
             <div key={group.label} className="flex flex-col gap-0.5">
               <p className="px-3 pb-0.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {group.label}
+                {t(`nav.group.${group.label}` as TranslationKey)}
               </p>
               {group.items.map((item) => (
                 <NavLink
                   key={item.href}
                   item={item}
+                  label={t(`nav.item.${item.label}` as TranslationKey)}
                   isActive={item.href === activeHref}
                   onClick={onNavigate}
                 />
@@ -151,7 +156,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               logout();
               onNavigate?.();
             }}
-            aria-label="Log out"
+            aria-label={t("common.logOut")}
           >
             <LogOut className="size-4" />
           </Button>
@@ -172,16 +177,17 @@ export function DesktopSidebar() {
 
 /** Sheet-based sidebar for mobile viewports */
 export function MobileSidebar() {
+  const { t } = useI18n();
   return (
     <Sheet>
       <SheetTrigger
         render={<Button variant="ghost" size="icon" className="lg:hidden" />}
       >
         <Menu className="size-5" />
-        <span className="sr-only">Toggle menu</span>
+        <span className="sr-only">{t("common.toggleMenu")}</span>
       </SheetTrigger>
       <SheetContent side="left" showCloseButton={false} className="w-64 p-0">
-        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <SheetTitle className="sr-only">{t("common.navigation")}</SheetTitle>
         <SidebarContent />
       </SheetContent>
     </Sheet>

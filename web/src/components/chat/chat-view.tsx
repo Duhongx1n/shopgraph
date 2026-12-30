@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { asArray } from "@/lib/guards";
 import { useCart } from "@/lib/cart-context";
 import { api, type AgentStep, type GroundingReport } from "@/lib/api";
@@ -104,8 +105,7 @@ interface Conversation {
 
 const ORCH_MODE_STORAGE_PREFIX = "ecommerce_orch_mode:";
 
-// What the shopper reads while a turn runs: what is being done for them, never which agent or tool does it.
-const WORKING_LABEL = "Working on it...";
+// Keys of specialist agents that have shopper-facing status copy (translated via chat.topic.<agent>).
 const TOPIC_LABELS: Record<string, string> = {
   "product-discovery": "Searching the catalog...",
   "order-management": "Looking up your order...",
@@ -179,6 +179,7 @@ function MessageActions({
   text: string;
   onRetry: () => void;
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
 
@@ -208,7 +209,7 @@ function MessageActions({
         className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-        {copied ? "Copied" : "Copy"}
+        {copied ? t("chat.copied") : t("chat.copy")}
       </button>
       <button
         type="button"
@@ -216,7 +217,7 @@ function MessageActions({
         className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         <RotateCcw className="size-3" />
-        Retry
+        {t("chat.retry")}
       </button>
       <button
         type="button"
@@ -224,7 +225,7 @@ function MessageActions({
         className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         {shared ? <Check className="size-3" /> : <Share2 className="size-3" />}
-        {shared ? "Copied link" : "Share"}
+        {shared ? t("chat.copiedLink") : t("chat.share")}
       </button>
     </div>
   );
@@ -247,17 +248,18 @@ function ConversationList({
   onDelete: (id: string) => void;
   onNew: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-3 py-2.5">
         <span className="text-sm font-semibold text-foreground">
-          Conversations
+          {t("chat.conversations")}
         </span>
         <Button
           variant="ghost"
           size="icon-sm"
           onClick={onNew}
-          title="New chat"
+          title={t("chat.newChat")}
         >
           <MessageSquarePlusIcon className="size-4" />
         </Button>
@@ -267,7 +269,7 @@ function ConversationList({
         <div className="flex flex-col gap-0.5 p-1.5">
           {conversations.length === 0 && (
             <p className="px-2 py-8 text-center text-xs text-muted-foreground">
-              No conversations yet. Send a message to start one.
+              {t("chat.noConversations")}
             </p>
           )}
           {conversations.map((conv) => (
@@ -294,7 +296,7 @@ function ConversationList({
                   e.stopPropagation();
                   onDelete(conv.id);
                 }}
-                title="Delete conversation"
+                title={t("chat.deleteConversation")}
               >
                 <Trash2Icon className="size-3" />
               </Button>
@@ -341,6 +343,7 @@ function MessageContent({ content }: { content: string }) {
  */
 export function ChatView({ devView = false }: { devView?: boolean }) {
   const { isAuthenticated } = useAuth();
+  const { t } = useI18n();
   const { itemCount } = useCart();
   // Loaded here as well as in the chip components so a replay-miss notice has its chips on first paint.
   const tour = useDemoTour();
@@ -351,7 +354,11 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
   >(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isResponding, setIsResponding] = useState(false);
-  const [thinkingLabel, setThinkingLabel] = useState<string>(WORKING_LABEL);
+  const [thinkingAgent, setThinkingAgent] = useState<string>("");
+  const thinkingLabel =
+    thinkingAgent && thinkingAgent in TOPIC_LABELS
+      ? t(`chat.topic.${thinkingAgent}` as TranslationKey)
+      : t("chat.working");
   const [sheetOpen, setSheetOpen] = useState(false);
   // The mode remembered for the active conversation comes from localStorage, which the server
   // cannot read: useSyncExternalStore renders "" on the server and during hydration, then the
@@ -552,7 +559,7 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
 
     // Set initial thinking label from the selected mode
     const modeEntry = AGENT_MODES.find((m) => m.id === agentMode);
-    setThinkingLabel(modeEntry && modeEntry.id ? (TOPIC_LABELS[modeEntry.id] ?? WORKING_LABEL) : WORKING_LABEL);
+    setThinkingAgent(modeEntry?.id ?? "");
 
     // Optimistic user message
     const userMessage: Message = {
@@ -622,7 +629,7 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
             upsertAssistant((m) => ({ ...m, content: m.content + chunk }));
           },
           onStep: (step) => {
-            setThinkingLabel(TOPIC_LABELS[step.agent ?? ""] ?? WORKING_LABEL);
+            setThinkingAgent(step.agent ?? "");
             if (devView) upsertAssistant((m) => ({ ...m, steps: [...(m.steps ?? []), step] }));
           },
           onOrchestrationEvent: (eventName, data) => {
@@ -744,7 +751,7 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0">
               <SheetHeader className="sr-only">
-                <SheetTitle>Conversations</SheetTitle>
+                <SheetTitle>{t("chat.conversations")}</SheetTitle>
               </SheetHeader>
               <ConversationList
                 conversations={conversations}
@@ -759,8 +766,8 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
           <h2 className="flex-1 truncate text-sm font-medium">
             {activeConversationId
               ? conversations.find((c) => c.id === activeConversationId)
-                  ?.title ?? "Chat"
-              : "New chat"}
+                  ?.title ?? t("chat.chat")
+              : t("chat.newChat")}
           </h2>
 
           <Link
@@ -780,8 +787,8 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
             size="icon-sm"
             className="lg:hidden"
             onClick={handleNewChat}
-            title="New chat"
-            aria-label="New chat"
+            title={t("chat.newChat")}
+            aria-label={t("chat.newChat")}
           >
             <MessageSquarePlusIcon className="size-4" />
           </Button>
@@ -802,11 +809,10 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
                 <BotIcon className="size-7 text-primary" />
               </div>
               <h3 className="text-base font-semibold">
-                How can I help you today?
+                {t("chat.welcomeTitle")}
               </h3>
               <p className="max-w-sm text-sm text-muted-foreground">
-                Ask about products, orders, pricing, reviews, stock, or
-                anything else, in your own words.
+                {t("chat.welcomeSubtitle")}
               </p>
               {/* A demo serves recorded answers only for its tour prompts, so offering others would only lead to misses. */}
               {!tour && (

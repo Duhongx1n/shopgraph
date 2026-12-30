@@ -3,23 +3,25 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { AgentStep } from "@/lib/api";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 
-const STEP_AGENT_LABELS: Record<string, string> = {
-  "product-discovery": "正在查找商品信息…",
-  "order-management": "正在查询订单信息…",
-  "pricing-promotions": "正在核对价格与优惠…",
-  "review-sentiment": "正在分析商品评价…",
-  "inventory-fulfillment": "正在核实库存与物流…",
-  "merchant-ops": "正在查询运营数据…",
+const STEP_AGENT_KEYS: Record<string, TranslationKey> = {
+  "product-discovery": "waiting.agent.product-discovery",
+  "order-management": "waiting.agent.order-management",
+  "pricing-promotions": "waiting.agent.pricing-promotions",
+  "review-sentiment": "waiting.agent.review-sentiment",
+  "inventory-fulfillment": "waiting.agent.inventory-fulfillment",
+  "merchant-ops": "waiting.agent.merchant-ops",
 };
 
-function timedLabel(elapsedMs: number): string {
-  if (elapsedMs < 2000) return "正在理解你的问题…";
-  if (elapsedMs < 5000) return "正在查找相关信息…";
-  return "正在组织语言…";
+function timedKey(elapsedMs: number): TranslationKey {
+  if (elapsedMs < 2000) return "waiting.timed.understand";
+  if (elapsedMs < 5000) return "waiting.timed.search";
+  return "waiting.timed.compose";
 }
 
 export function WaitingStatus({ steps }: { steps?: AgentStep[] }) {
+  const { t } = useI18n();
   const [elapsedMs, setElapsedMs] = useState(0);
 
   useEffect(() => {
@@ -31,8 +33,8 @@ export function WaitingStatus({ steps }: { steps?: AgentStep[] }) {
   }, []);
 
   const latestStep = steps && steps.length > 0 ? steps[steps.length - 1] : undefined;
-  const stepLabel = latestStep?.agent ? STEP_AGENT_LABELS[latestStep.agent] : undefined;
-  const label = stepLabel ?? timedLabel(elapsedMs);
+  const stepKey = latestStep?.agent ? STEP_AGENT_KEYS[latestStep.agent] : undefined;
+  const label = t(stepKey ?? timedKey(elapsedMs));
 
   return (
     <span

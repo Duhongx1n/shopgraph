@@ -4,16 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search, ChevronRight } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { LanguageToggle } from "@/components/ui/language-toggle";
 import { openCommandPalette } from "@/components/command-palette";
 import { labelForPath } from "@/lib/nav";
 
-/** Desktop top app bar: breadcrumb + global search + theme toggle + avatar. */
+/** Desktop top app bar: breadcrumb + global search + language + theme toggle + avatar. */
 export function TopBar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const title = labelForPath(pathname);
+  const { t } = useI18n();
+  const rawTitle = labelForPath(pathname);
+  const titleKey = `nav.item.${rawTitle}` as TranslationKey;
+  const title = t(titleKey);
 
   const initials = user?.name
     ? user.name
@@ -27,7 +32,7 @@ export function TopBar() {
   return (
     <header className="hidden h-14 shrink-0 items-center gap-3 border-b bg-background px-4 lg:flex">
       <nav className="flex items-center gap-1.5 text-sm" aria-label="Breadcrumb">
-        <span className="text-muted-foreground">E-Commerce Agents</span>
+        <span className="text-muted-foreground">{t("brand.name")}</span>
         <ChevronRight className="size-3.5 text-muted-foreground/50" />
         <span className="font-medium">{title}</span>
       </nav>
@@ -41,12 +46,13 @@ export function TopBar() {
           <Search className="size-4" />
           {/* The visible text is the accessible name (WCAG 2.5.3); below md it
               is hidden visually but still announced. */}
-          <span className="max-md:sr-only">Search…</span>
+          <span className="max-md:sr-only">{t("common.search")}</span>
           <kbd aria-hidden="true" className="ml-2 hidden rounded border bg-background px-1.5 py-0.5 text-[10px] md:inline">
             ⌘K
           </kbd>
         </button>
 
+        <LanguageToggle />
         <ThemeToggle />
 
         <Link
@@ -58,7 +64,7 @@ export function TopBar() {
           </Avatar>
           {/* Name comes from content (initials + "Profile") so the visible text
               is part of the accessible name (WCAG 2.5.3). */}
-          <span className="sr-only">Profile</span>
+          <span className="sr-only">{t("common.profile")}</span>
         </Link>
       </div>
     </header>

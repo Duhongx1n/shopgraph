@@ -13,9 +13,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { categoryImageUrl } from "@/lib/images";
 import { DEMO_SCENARIOS, shopAssistantHref } from "@/lib/scenarios";
 import { ScenarioCard } from "@/components/demo/scenario-card";
+import { useI18n } from "@/lib/i18n";
 
 export default function ShopHome() {
   const reduce = useReducedMotion();
+  const { t } = useI18n();
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
 
@@ -40,25 +42,24 @@ export default function ShopHome() {
         <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 sm:py-20">
           <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             <Bot className="size-3.5 text-primary" aria-hidden />
-            Shop with an AI assistant
+            {t("shopHome.badge")}
           </span>
           <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-5xl">
-            Find what you need, faster
+            {t("shopHome.title")}
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-pretty text-muted-foreground sm:text-lg">
-            Browse the catalog or just describe what you&apos;re looking for —
-            the assistant searches, compares, and recommends in seconds.
+            {t("shopHome.subtitle")}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Button render={<Link href="/shop/assistant" />} size="xl" className="shadow-sm">
-              <Bot data-icon="inline-start" aria-hidden /> Ask the assistant
+              <Bot data-icon="inline-start" aria-hidden /> {t("shopHome.askAssistant")}
             </Button>
             <Button render={<Link href="/shop/products" />} variant="outline" size="xl">
-              Browse products <ArrowRight data-icon="inline-end" aria-hidden />
+              {t("common.browseProducts")} <ArrowRight data-icon="inline-end" aria-hidden />
             </Button>
           </div>
           <p className="mt-3 text-xs text-muted-foreground/70">
-            Try: &ldquo;wireless headphones under $300&rdquo; · &ldquo;compare Sony WH-1000XM5 with AirPods Max&rdquo;
+            {t("shopHome.tryExamples")}
           </p>
         </div>
       </section>
@@ -67,12 +68,11 @@ export default function ShopHome() {
       <div className="border-b bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
           <SectionHeader
-            eyebrow="See it in action"
-            title="Try a scenario"
+            eyebrow={t("shopHome.scenariosEyebrow")}
+            title={t("shopHome.scenariosTitle")}
           />
           <p className="mb-6 max-w-xl text-sm text-muted-foreground">
-            Ask in your own words. Click a card to open the assistant with the
-            question filled in.
+            {t("shopHome.scenariosDesc")}
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {DEMO_SCENARIOS.map((s) => (
@@ -90,7 +90,7 @@ export default function ShopHome() {
         {/* Categories */}
         {categories.length > 0 && (
           <section>
-            <SectionHeader title="Shop by category" />
+            <SectionHeader title={t("shopHome.categoriesTitle")} />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {categories.map((c) => (
                 <Link
@@ -118,11 +118,11 @@ export default function ShopHome() {
         {/* Featured */}
         <section>
           <SectionHeader
-            eyebrow="Top rated"
-            title="Featured products"
+            eyebrow={t("shopHome.featuredEyebrow")}
+            title={t("shopHome.featuredTitle")}
             action={
               <Link href="/shop/products" className="text-sm font-medium text-primary hover:underline">
-                View all
+                {t("common.viewAll")}
               </Link>
             }
           />

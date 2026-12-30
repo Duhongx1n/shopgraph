@@ -16,6 +16,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { PREVIEW, TOUR_LOGIN } from "@/lib/preview/config";
 import { Label } from "@/components/ui/label";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 // The seeded local demo accounts (docs/demo-guide.md). A cloud deployment
 // generates its own staff passwords, so there these buttons just fail to sign in.
@@ -29,6 +32,7 @@ const DEMO_ACCOUNTS = [
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const { t } = useI18n();
 
   // The static preview has one synthetic account, so the form arrives filled in.
   const [email, setEmail] = useState<string>(PREVIEW ? TOUR_LOGIN.email : "");
@@ -44,14 +48,10 @@ export default function LoginPage() {
       router.push("/chat");
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Login failed. Please try again.";
+        err instanceof Error ? err.message : t("auth.errLoginFailed");
       // A deployment that generates its own passwords (scripts/azure-up.sh --generated-passwords) refuses the
       // published demo ones; say so rather than show a bare "invalid credentials".
-      setError(
-        demo
-          ? "This deployment does not use the published demo passwords. Sign in with the credentials its operator gave you."
-          : message,
-      );
+      setError(demo ? t("auth.errDemoPassword") : message);
     } finally {
       setIsLoading(false);
     }
@@ -60,7 +60,7 @@ export default function LoginPage() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!email || !password) {
-      setError("Email and password are required.");
+      setError(t("auth.errRequired"));
       return;
     }
     await signIn(email, password);
@@ -73,29 +73,33 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted px-4">
+      <div className="absolute right-4 top-4 flex items-center gap-1.5">
+        <LanguageToggle />
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link
             href="/shop"
-            aria-label="Go to the store"
+            aria-label={t("auth.goToStore")}
             className="mx-auto mb-4 flex size-10 items-center justify-center rounded-xl bg-primary"
           >
             <Store className="size-5 text-primary-foreground" aria-hidden />
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            E-Commerce Agents
+            {t("brand.name")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            A demo store with an AI shopping assistant
+            {t("auth.tagline")}
           </p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Sign in</CardTitle>
+            <CardTitle className="text-lg">{t("auth.signInTitle")}</CardTitle>
             <CardDescription>
-              Use your email and password, or pick a demo account below.
+              {t("auth.signInDesc")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -107,11 +111,11 @@ export default function LoginPage() {
               )}
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("auth.email")}</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder={t("auth.emailPlaceholder")}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -120,11 +124,11 @@ export default function LoginPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("auth.password")}</Label>
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Your password"
+                  placeholder={t("auth.passwordPlaceholder")}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -138,14 +142,14 @@ export default function LoginPage() {
                 disabled={isLoading}
                 className="mt-2 w-full"
               >
-                {isLoading ? "Signing in..." : "Sign in"}
+                {isLoading ? t("auth.signingIn") : t("common.signIn")}
               </Button>
 
               {!PREVIEW && (
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="h-px flex-1 bg-border" />
-                    Demo accounts
+                    {t("auth.demoAccounts")}
                     <span className="h-px flex-1 bg-border" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -158,7 +162,9 @@ export default function LoginPage() {
                         onClick={() => signInAsDemo(account)}
                         className="h-auto flex-col items-start gap-0 px-3 py-2 text-left"
                       >
-                        <span className="text-sm font-medium">{account.role}</span>
+                        <span className="text-sm font-medium">
+                          {t(`auth.role.${account.role}` as TranslationKey)}
+                        </span>
                         <span className="w-full truncate text-xs font-normal text-muted-foreground">
                           {account.email}
                         </span>
@@ -169,12 +175,12 @@ export default function LoginPage() {
               )}
 
               <p className="text-center text-sm text-muted-foreground">
-                Don&apos;t have an account?{" "}
+                {t("auth.noAccount")}{" "}
                 <Link
                   href="/signup"
                   className="font-medium text-primary hover:underline"
                 >
-                  Create one
+                  {t("auth.createOne")}
                 </Link>
               </p>
             </form>
