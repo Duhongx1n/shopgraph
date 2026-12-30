@@ -14,6 +14,7 @@ import { asArray } from "@/lib/guards";
 import { useCart } from "@/lib/cart-context";
 import { api, type AgentStep, type GroundingReport } from "@/lib/api";
 import { RichMessage } from "@/components/chat/rich-message";
+import { WaitingStatus } from "@/components/chat/waiting-status";
 import { AgentTimeline } from "@/components/chat/agent-timeline";
 import { GroundingBadge } from "@/components/chat/grounding-badge";
 import { OrchestrationGraph } from "@/components/chat/orchestration-graph";
@@ -869,6 +870,8 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
                         onPick={handlePickChip}
                         disabled={isResponding}
                       />
+                    ) : msg.role === "assistant" && msg.streaming && !msg.content ? (
+                      <WaitingStatus steps={msg.steps} />
                     ) : msg.role === "assistant" ? (
                       <RichMessage
                         content={msg.content}

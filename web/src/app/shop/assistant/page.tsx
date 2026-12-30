@@ -7,6 +7,7 @@ import { ArrowUp, Loader2, User as UserIcon, Bot } from "lucide-react";
 import { api, type AgentStep, type GroundingReport } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { RichMessage } from "@/components/chat/rich-message";
+import { WaitingStatus } from "@/components/chat/waiting-status";
 
 interface Msg {
   role: "user" | "assistant";
@@ -160,7 +161,7 @@ function Assistant() {
                     )}
                   >
                     {m.role === "assistant" && !m.content && streaming && i === messages.length - 1 ? (
-                      <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                      <WaitingStatus steps={m.steps} />
                     ) : m.role === "assistant" ? (
                       <RichMessage
                         content={m.content || "No response received. Please try again."}
