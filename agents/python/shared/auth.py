@@ -23,7 +23,14 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from shared.config import settings
-from shared.context import current_session_id, current_user_email, current_user_role
+from shared.context import (
+    LOCALE_HEADER,
+    current_locale,
+    current_session_id,
+    current_user_email,
+    current_user_role,
+    normalize_locale,
+)
 from shared.gateway_headers import begin_run
 from shared.identity_token import HEADER_NAME, IdentityTokenError
 from shared.identity_token import verify as verify_identity
@@ -118,6 +125,7 @@ def _apply_forwarded_identity(request: Request, agent_name: str) -> str | None:
     current_user_email.set(email)
     current_user_role.set(role)
     current_session_id.set(session_id)
+    current_locale.set(normalize_locale(request.headers.get(LOCALE_HEADER, "")))
     # Only an authenticated agent may say what the turn has already spent (see cost_budget_middleware.py).
     from shared.guardrails.cost_budget_middleware import TURN_SPEND_HEADER, adopt_turn_spend
 
@@ -140,6 +148,7 @@ class AgentAuthMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         begin_run()  # the id a gateway attributes this request's model calls to (shared/gateway_headers.py)
+        current_locale.set("")
         from shared.guardrails.cost_budget_middleware import clear_turn_spend
 
         clear_turn_spend()  # a user's own request inherits no spend; an inter-agent one adopts it below
@@ -224,6 +233,7 @@ class AgentAuthMiddleware(BaseHTTPMiddleware):
         current_user_email.set(email)
         current_user_role.set(role)
         current_session_id.set(request.headers.get("x-session-id", ""))
+        current_locale.set(normalize_locale(request.headers.get(LOCALE_HEADER, "")))
 
         logger.info("auth.user agent=%s user=%s role=%s", self.agent_name, log_safe(email), log_safe(role))
         return await call_next(request)

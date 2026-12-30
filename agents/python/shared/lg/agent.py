@@ -190,6 +190,13 @@ class LangGraphAgent:
                 resolved.append(ft)
         return resolved
 
+    @staticmethod
+    def _resolve_locale_instruction() -> str | None:
+        from shared.config import settings
+        from shared.context import current_locale, locale_system_instruction
+
+        return locale_system_instruction(current_locale.get(""), settings.LLM_PROVIDER)
+
     async def _model_node(self, state: _AgentGraphState) -> dict[str, Any]:
         messages = list(state.get("messages") or [])
         opts = dict(state.get("options") or {})
@@ -391,9 +398,12 @@ class LangGraphAgent:
                     state=state_bag.setdefault(provider.source_id, {}),
                 )
 
-            # Assemble instructions: agent instructions + provider instructions
+            # Assemble instructions: agent instructions + provider instructions + locale directive
             instr_parts = [p for p in [self.instructions, *session_ctx.instructions] if p]
-            full_instructions = "\n".join(instr_parts)
+            locale_instr = self._resolve_locale_instruction()
+            if locale_instr:
+                instr_parts.append(locale_instr)
+            full_instructions = "\n\n".join(instr_parts) if locale_instr else "\n".join(instr_parts)
 
             # Assemble messages: history messages from providers + current input messages
             run_messages: list[Message] = []

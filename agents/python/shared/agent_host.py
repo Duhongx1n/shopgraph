@@ -24,7 +24,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from shared.a2a_server import A2AMount, mount_a2a
-from shared.context import current_session_id
+from shared.context import LOCALE_HEADER, current_locale, current_session_id, normalize_locale
 from shared.log_safe import log_safe
 from shared.prompt_loader import load_model_override, validate_model_overrides
 from shared.readiness import register_readiness
@@ -457,6 +457,9 @@ def create_agent_app(
             if not message:
                 return JSONResponse({"error": "No message provided"}, status_code=400)
 
+            if not current_locale.get(""):
+                current_locale.set(normalize_locale(request.headers.get(LOCALE_HEADER, "")))
+
             # Prefer forwarded history (legacy A2A callers); fall back to
             # Postgres rehydration via the session id header (audit fix #14).
             history = body.get("history", None)
@@ -516,6 +519,8 @@ def create_agent_app(
                     iter([sse_frame("[ERROR: no message]")]),
                     media_type="text/event-stream",
                 )
+            request_locale = current_locale.get("") or normalize_locale(request.headers.get(LOCALE_HEADER, ""))
+            current_locale.set(request_locale)
             history = body.get("history", None)
             if not history:
                 # The verified session id the auth middleware resolved (the signed token's sid in token mode, where
@@ -535,6 +540,7 @@ def create_agent_app(
         from shared.telemetry import agent_run_span
 
         async def _generate():
+            current_locale.set(request_locale)
             steps = reset_steps()
             reset_grounding_ledger()
             sent = 0

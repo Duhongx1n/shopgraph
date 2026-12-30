@@ -11,6 +11,52 @@ from contextvars import ContextVar
 current_user_email: ContextVar[str] = ContextVar("current_user_email", default="")
 current_user_role: ContextVar[str] = ContextVar("current_user_role", default="")
 current_session_id: ContextVar[str] = ContextVar("current_session_id", default="")
+current_locale: ContextVar[str] = ContextVar("current_locale", default="")
+
+LOCALE_HEADER = "x-user-locale"
+
+
+def normalize_locale(locale: str | None) -> str:
+    """Normalize a client/header locale tag to a supported short code (``"zh"`` or ``"en"``), else ``""``."""
+    if not locale:
+        return ""
+    tag = locale.strip().lower()
+    if tag == "zh" or tag.startswith("zh-"):
+        return "zh"
+    if tag == "en" or tag.startswith("en-"):
+        return "en"
+    return ""
+
+
+def locale_system_instruction(locale: str | None, llm_provider: str | None = None) -> str | None:
+    """Return a high-priority system-prompt directive for the requested ``locale``.
+
+    Returns ``None`` when ``locale`` is empty/unsupported or when ``llm_provider == "replay"``
+    so recorded fixture hashes and existing tests remain byte-for-byte unchanged.
+    """
+    if llm_provider == "replay":
+        return None
+    normalized = normalize_locale(locale)
+    if normalized == "zh":
+        return (
+            "## Language Requirement (HIGHEST PRIORITY)\n"
+            "You MUST respond entirely in natural, concise Simplified Chinese (简体中文), "
+            "even if the user's message, conversation history, product catalog descriptions, "
+            "attributes, or tool outputs are in English. "
+            "Keep official brand/model names (such as 'JBL Charge 5' or 'Sony WH-1000XM5') intact "
+            "where appropriate, and write all explanations, preambles, headings, summaries, "
+            "recommendations, and status notices in Simplified Chinese. "
+            "Keep any embedded JSON card blocks (```products, ```product, ```order, ```inventory, etc.) "
+            "strictly valid JSON with their original schema keys."
+        )
+    if normalized == "en":
+        return (
+            "## Language Requirement (HIGHEST PRIORITY)\n"
+            "You MUST respond entirely in natural, concise English, even if the user's message "
+            "or conversation history contains other languages. "
+            "Keep any embedded JSON card blocks strictly valid JSON with their original schema keys."
+        )
+    return None
 
 # Per-request agentic-timeline steps. None outside a request scope (so the
 # tool-recording middleware is a no-op); a request sets it to a fresh list.

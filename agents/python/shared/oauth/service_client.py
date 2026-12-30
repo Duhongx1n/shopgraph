@@ -14,7 +14,14 @@ import httpx
 import httpx2
 
 from shared.config import settings
-from shared.context import current_session_id, current_user_email, current_user_role
+from shared.context import (
+    LOCALE_HEADER,
+    current_locale,
+    current_session_id,
+    current_user_email,
+    current_user_role,
+    normalize_locale,
+)
 from shared.identity_token import HEADER_NAME
 from shared.identity_token import mint as mint_identity
 from shared.oauth.client_secrets import derive_client_secret
@@ -152,6 +159,10 @@ async def build_a2a_headers(audience: str = "") -> dict[str, str]:
     spend = outbound_turn_spend()
     if spend is not None:
         headers[TURN_SPEND_HEADER] = format_turn_spend(spend)
+
+    locale = normalize_locale(current_locale.get(""))
+    if locale:
+        headers[LOCALE_HEADER] = locale
 
     if settings.AUTH_MODE == "oauth":
         token = await acquire_service_token(scope="agent:invoke", audience=settings.AUTH_AGENT_AUDIENCE)
