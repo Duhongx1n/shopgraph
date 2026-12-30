@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Bot, Star, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/images";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { t } = useI18n();
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -119,7 +121,7 @@ export default function ProductDetailPage() {
                 <div className="mt-2 flex items-center gap-1 text-sm text-muted-foreground">
                   <Star className="size-4 fill-warning text-warning" />
                   {product.rating.toFixed(1)}
-                  {product.review_count ? ` · ${product.review_count} reviews` : ""}
+                  {product.review_count ? ` · ${t("product.reviewsCount", { count: product.review_count })}` : ""}
                 </div>
               )}
               {product.description && (
@@ -137,23 +139,23 @@ export default function ProductDetailPage() {
                   {adding ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : product.in_stock === false ? (
-                    "Out of stock"
+                    t("product.outOfStock")
                   ) : user ? (
-                    "Add to cart"
+                    t("card.addToCart")
                   ) : (
-                    "Sign in to buy"
+                    t("card.signInToBuy")
                   )}
                 </Button>
                 <Button
                   render={
                     <Link
-                      href={`/shop/assistant?prompt=${encodeURIComponent(`Tell me more about ${product.name}`)}`}
+                      href={`/shop/assistant?prompt=${encodeURIComponent(t("product.tellMeMorePrompt", { name: product.name }))}`}
                     />
                   }
                   variant="outline"
                   size="lg"
                 >
-                  <Bot className="size-4 text-primary" aria-hidden /> Ask the assistant
+                  <Bot className="size-4 text-primary" aria-hidden /> {t("shopHome.askAssistant")}
                 </Button>
               </div>
             </>

@@ -6,6 +6,7 @@ import { CHIP_CLASS, TONE_BADGE_CLASS } from "@/components/ui/status-badge";
 import { StarRating } from "@/components/star-rating";
 import { productImageUrl } from "@/lib/images";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import type { ProductData } from "@/lib/chat-schemas";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ export function ProductPrice({
   originalPrice?: number;
   align?: "start" | "center";
 }) {
+  const { t } = useI18n();
   if (price == null) return null;
   const pct = discountPercent(price, originalPrice);
   return (
@@ -46,7 +48,7 @@ export function ProductPrice({
         <>
           <span className="text-xs tabular-nums text-muted-foreground line-through">{formatPrice(originalPrice)}</span>
           <Badge variant="outline" className={cn("px-1.5 py-0 text-xs", TONE_BADGE_CLASS.success)}>
-            Save {pct}%
+            {t("product.savePct", { pct })}
           </Badge>
         </>
       )}
@@ -82,6 +84,7 @@ interface ChatProductCardProps {
 
 export function ChatProductCard({ data, onAction }: ChatProductCardProps) {
   const { isAuthenticated } = useAuth();
+  const { t } = useI18n();
   if (!data.name) return null;
 
   const productId = validProductId(data.id);
@@ -92,7 +95,7 @@ export function ChatProductCard({ data, onAction }: ChatProductCardProps) {
       {productId && <AddToCartAction productId={productId} productName={name} onAction={onAction} />}
       {productId && (
         <CardAction icon={ExternalLink} href={productHref(productId, isAuthenticated)} external>
-          Details
+          {t("card.details")}
         </CardAction>
       )}
       {onAction && (
@@ -102,15 +105,15 @@ export function ChatProductCard({ data, onAction }: ChatProductCardProps) {
             icon={GitCompare}
             variant="ghost"
             iconOnly
-            label={`Compare ${name} with similar products`}
-            onClick={() => onAction(`Compare the ${name} with similar products`)}
+            label={t("card.compareWithSimilar", { name })}
+            onClick={() => onAction(t("card.askCompare", { name }))}
           />
           <CardAction
             icon={MessageSquare}
             variant="ghost"
             iconOnly
-            label={`Reviews for ${name}`}
-            onClick={() => onAction(`What are the reviews like for the ${name}?`)}
+            label={t("card.reviewsFor", { name })}
+            onClick={() => onAction(t("card.askReviews", { name }))}
           />
         </div>
       )}

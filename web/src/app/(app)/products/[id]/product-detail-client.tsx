@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useLoadEffect } from "@/lib/use-load-effect";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
+import { useI18n } from "@/lib/i18n";
 import { api, type ProductDetail } from "@/lib/api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-header";
@@ -173,6 +174,7 @@ function DetailSkeleton() {
 export default function ProductDetailPage() {
   const params = useParams();
   const { user, isLoading: authLoading } = useAuth();
+  const { t } = useI18n();
 
   const { addItem } = useCart();
 
@@ -341,16 +343,16 @@ export default function ProductDetailPage() {
                       ) : (
                         <ShoppingCart data-icon="inline-start" />
                       )}
-                      {added ? "Added to cart" : "Add to cart"}
+                      {added ? t("card.addedToCart") : t("card.addToCart")}
                     </Button>
                   </>
                 )}
                 <Link
-                  href={`/chat?q=${encodeURIComponent(`Tell me more about the ${product.name}`)}`}
+                  href={`/chat?q=${encodeURIComponent(t("product.tellMeMorePrompt", { name: product.name }))}`}
                   className={cn(buttonVariants({ variant: "outline", size: "xl" }))}
                 >
                   <MessageSquare data-icon="inline-start" />
-                  Ask about this product
+                  {t("product.askAbout")}
                 </Link>
               </div>
             </div>

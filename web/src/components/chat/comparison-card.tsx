@@ -4,6 +4,7 @@ import { ExternalLink, GitCompare } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { productImageUrl } from "@/lib/images";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import type { CardData, ProductData } from "@/lib/chat-schemas";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ function ProductColumn({
   onAction?: (message: string) => void;
 }) {
   const { isAuthenticated } = useAuth();
+  const { t } = useI18n();
   const productId = validProductId(product.id);
 
   return (
@@ -52,8 +54,8 @@ function ProductColumn({
 
       {/* Fixed height whether or not this product wins anything, so the two columns stay aligned. */}
       <div className="flex min-h-5 flex-wrap justify-center gap-1">
-        {lowerPrice && <StatusBadge label="Lower price" tone="success" className="px-1.5 py-0 text-xs" />}
-        {higherRating && <StatusBadge label="Higher rating" tone="info" className="px-1.5 py-0 text-xs" />}
+        {lowerPrice && <StatusBadge label={t("card.lowerPrice")} tone="success" className="px-1.5 py-0 text-xs" />}
+        {higherRating && <StatusBadge label={t("card.higherRating")} tone="info" className="px-1.5 py-0 text-xs" />}
       </div>
 
       <div className="min-w-0">
@@ -68,7 +70,7 @@ function ProductColumn({
         <div className="mt-auto flex w-full flex-col gap-1.5 pt-1">
           <AddToCartAction productId={productId} productName={product.name} onAction={onAction} className="w-full" />
           <CardAction icon={ExternalLink} href={productHref(productId, isAuthenticated)} external className="w-full">
-            Details
+            {t("card.details")}
           </CardAction>
         </div>
       )}
@@ -127,15 +129,26 @@ function comparisonRows(a: ProductData, b: ProductData): Row[] {
 }
 
 export function ComparisonCard({ data, onAction }: ComparisonCardProps) {
+  const { t } = useI18n();
   const [a, b] = data;
   if (!a.name || !b.name) return null;
 
   const priceWinner = better(a.price, b.price, false);
   const ratingWinner = better(a.rating, b.rating, true);
-  const rows = comparisonRows(a, b);
+  const rows = comparisonRows(a, b).map((r) => ({
+    ...r,
+    label:
+      r.label === "Price"
+        ? t("card.price")
+        : r.label === "Rating"
+          ? t("card.rating")
+          : r.label === "Reviews"
+            ? t("card.reviews")
+            : r.label,
+  }));
 
   return (
-    <ChatCard icon={GitCompare} title="Side-by-side comparison" flush>
+    <ChatCard icon={GitCompare} title={t("card.sideBySide")} flush>
       <div className="grid grid-cols-2 divide-x divide-border">
         <ProductColumn product={a} lowerPrice={priceWinner === "first"} higherRating={ratingWinner === "first"} onAction={onAction} />
         <ProductColumn product={b} lowerPrice={priceWinner === "second"} higherRating={ratingWinner === "second"} onAction={onAction} />

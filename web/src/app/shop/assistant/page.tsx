@@ -20,7 +20,7 @@ interface Msg {
 }
 
 function Assistant() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const params = useSearchParams();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -82,6 +82,7 @@ function Assistant() {
                 return next;
               });
             },
+            locale,
           },
         );
       } catch {
@@ -97,7 +98,7 @@ function Assistant() {
         setStreaming(false);
       }
     },
-    [streaming, t],
+    [streaming, locale, t],
   );
 
   // Auto-send a prompt passed via ?prompt= (e.g. from a product page).

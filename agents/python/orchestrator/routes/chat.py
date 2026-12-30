@@ -79,6 +79,28 @@ class ChatRequest(BaseModel):
     message: str
     conversation_id: str | None = None
     mode: str | None = None
+    locale: str | None = None
+
+
+def _apply_locale_instruction(message: str, locale: str | None, llm_provider: str) -> str:
+    """Append an explicit response-language directive when a live LLM turn sets ``locale``.
+
+    Left untouched when ``locale`` is omitted or when running in ``replay`` mode
+    so recorded fixture hashes and existing tests remain 100% backwards-compatible.
+    """
+    if not locale or llm_provider == "replay":
+        return message
+    normalized = locale.strip().lower()
+    if normalized == "zh":
+        return (
+            f"{message}\n\n"
+            "[Language requirement: Always respond in natural, concise Simplified Chinese, "
+            "even if product names, attributes, or quoted terms from the catalog are in English. "
+            "Keep any embedded JSON card blocks valid.]"
+        )
+    if normalized == "en":
+        return f"{message}\n\n[Language requirement: Respond in English.]"
+    return message
 
 
 class ChatResponse(BaseModel):
@@ -414,13 +436,14 @@ async def chat(
     steps: list[dict[str, Any]] = []
     run_payload: dict[str, Any] = {}
     ctx = RunContext(history=history, conversation_id=conversation_id)
+    effective_message = _apply_locale_instruction(body.message, body.locale, settings.LLM_PROVIDER)
     replay_miss: dict[str, str] | None = None
 
     with UsageTimer() as timer:
         with agent_run_span("orchestrator"):
             try:
                 response_text = ""
-                async for event in mode.run(body.message, ctx):
+                async for event in mode.run(effective_message, ctx):
                     if event.kind == "run_completed":
                         run_payload = event.payload
                         response_text = run_payload.get("text", "")
@@ -611,6 +634,8 @@ async def chat_stream(
         # mode, which has no OrchestrationEvent stream to read one from.
         run_payload_box: dict[str, Any] = {}
 
+        effective_message = _apply_locale_instruction(body.message, body.locale, settings.LLM_PROVIDER)
+
         if mode.name == "tool":
             from orchestrator.agent import create_orchestrator_agent
             from shared.agent_host import _run_agent_native_stream
@@ -624,7 +649,7 @@ async def chat_stream(
                     try:
                         async for chunk in _run_agent_native_stream(
                             agent,
-                            body.message,
+                            effective_message,
                             history=history,
                             metadata_box=run_metadata,
                         ):
@@ -661,7 +686,7 @@ async def chat_stream(
                 miss_seen = False
                 with agent_run_span("orchestrator"):
                     try:
-                        async for event in mode.run(body.message, ctx):
+                        async for event in mode.run(effective_message, ctx):
                             if event.kind == "delta":
                                 text = delta_text(event.payload)
                                 if text:

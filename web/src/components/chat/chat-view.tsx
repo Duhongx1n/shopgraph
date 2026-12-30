@@ -344,7 +344,7 @@ function MessageContent({ content }: { content: string }) {
  */
 export function ChatView({ devView = false }: { devView?: boolean }) {
   const { isAuthenticated } = useAuth();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { itemCount } = useCart();
   // Loaded here as well as in the chip components so a replay-miss notice has its chips on first paint.
   const tour = useDemoTour();
@@ -663,6 +663,7 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
             upsertAssistant((m) => ({ ...m, replayMiss: miss, streaming: false }));
           },
           mode: runMode || undefined,
+          locale,
         },
       );
 

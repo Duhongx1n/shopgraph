@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertCircle, Check, LogIn, ShoppingCart } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { TONE_TEXT_CLASS } from "@/components/ui/status-badge";
 import { CardAction } from "./chat-card";
 
@@ -35,13 +36,14 @@ interface AddToCartActionProps {
 export function AddToCartAction({ productId, productName, onAction, className }: AddToCartActionProps) {
   const { cart, addItem } = useCart();
   const { isAuthenticated } = useAuth();
+  const { t } = useI18n();
   const [optimistic, setOptimistic] = useState(false);
   const [error, setError] = useState(false);
 
   if (!isAuthenticated) {
     return (
       <CardAction icon={LogIn} href="/login" className={className}>
-        Sign in to buy
+        {t("card.signInToBuy")}
       </CardAction>
     );
   }
@@ -57,7 +59,7 @@ export function AddToCartAction({ productId, productName, onAction, className }:
     addItem(productId)
       .then(() => {
         // Mirrors the typed flow: ask the chat for the updated cart, which renders a checkout card.
-        if (onAction && productName) onAction(`I just added ${productName} to my cart. Show me my updated cart.`);
+        if (onAction && productName) onAction(t("card.askAddedToCart", { name: productName }));
       })
       .catch(() => {
         setOptimistic(false);
@@ -69,7 +71,7 @@ export function AddToCartAction({ productId, productName, onAction, className }:
   if (error) {
     return (
       <CardAction icon={AlertCircle} variant="destructive" className={className} onClick={add}>
-        Retry
+        {t("card.retry")}
       </CardAction>
     );
   }
@@ -77,7 +79,7 @@ export function AddToCartAction({ productId, productName, onAction, className }:
   if (added) {
     return (
       <CardAction icon={Check} disabled className={`${TONE_TEXT_CLASS.success} disabled:opacity-100 ${className ?? ""}`}>
-        Added
+        {t("card.added")}
       </CardAction>
     );
   }
@@ -89,7 +91,7 @@ export function AddToCartAction({ productId, productName, onAction, className }:
       className={className}
       onClick={add}
     >
-      Add to cart
+      {t("card.addToCart")}
     </CardAction>
   );
 }

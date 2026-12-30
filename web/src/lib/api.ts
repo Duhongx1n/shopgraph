@@ -907,7 +907,7 @@ class ApiClient {
   }
 
   // Chat
-  chat(message: string, conversationId?: string, signal?: AbortSignal) {
+  chat(message: string, conversationId?: string, signal?: AbortSignal, locale?: "zh" | "en") {
     return this.request<{
       response: string;
       conversation_id: string;
@@ -916,7 +916,7 @@ class ApiClient {
       grounding?: GroundingReport | null;
     }>("/api/chat", {
       method: "POST",
-      body: JSON.stringify({ message, conversation_id: conversationId }),
+      body: JSON.stringify({ message, conversation_id: conversationId, locale }),
       signal,
     });
   }
@@ -973,6 +973,8 @@ class ApiClient {
        * backend fall back to `settings.ORCHESTRATION_MODE` (default `"tool"`).
        */
       mode?: string;
+      /** Optional UI locale ("zh" | "en") forwarded to the orchestrator for response language. */
+      locale?: "zh" | "en";
       /**
        * Fired for `event: replay_miss` — the demo replays recorded model
        * responses and this prompt has none (orchestrator/routes/chat.py). It is
@@ -998,6 +1000,7 @@ class ApiClient {
         message,
         conversation_id: conversationId,
         mode: options.mode,
+        locale: options.locale,
       }),
       signal,
     });

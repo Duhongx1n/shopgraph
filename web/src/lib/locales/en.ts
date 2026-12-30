@@ -229,6 +229,29 @@ export const en = {
   "prompt.placeholder.pricing-promotions": "Check deals, coupons, or price trends...",
   "prompt.placeholder.review-sentiment": "Analyse reviews or check sentiment...",
   "prompt.placeholder.inventory-fulfillment": "Check stock or estimate shipping...",
+
+  // Chat embedded cards & product detail actions
+  "card.signInToBuy": "Sign in to buy",
+  "card.addToCart": "Add to cart",
+  "card.added": "Added",
+  "card.addedToCart": "Added to cart",
+  "card.retry": "Retry",
+  "card.details": "Details",
+  "card.compareWithSimilar": "Compare {name} with similar products",
+  "card.reviewsFor": "Reviews for {name}",
+  "card.askCompare": "Compare the {name} with similar products",
+  "card.askReviews": "What are the reviews like for the {name}?",
+  "card.askAddedToCart": "I just added {name} to my cart. Show me my updated cart.",
+  "card.sideBySide": "Side-by-side comparison",
+  "card.lowerPrice": "Lower price",
+  "card.higherRating": "Higher rating",
+  "card.price": "Price",
+  "card.rating": "Rating",
+  "card.reviews": "Reviews",
+  "card.inStock": "In stock",
+  "product.askAbout": "Ask about this product",
+  "product.tellMeMorePrompt": "Tell me more about {name}",
+  "product.reviewsCount": "{count} reviews",
 } as const;
 
 export type TranslationKey = keyof typeof en;
