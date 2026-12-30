@@ -18,6 +18,8 @@ import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { motion } from "framer-motion";
+import { pageEnter } from "@/lib/motion";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -60,29 +62,34 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-background bg-ambient-mesh px-4 py-10">
       <div className="absolute right-4 top-4 flex items-center gap-1.5">
         <LanguageToggle />
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-md">
+      <motion.div
+        variants={pageEnter}
+        initial="hidden"
+        animate="visible"
+        className="w-full max-w-md"
+      >
         <div className="mb-8 text-center">
           <Link
             href="/shop"
             aria-label={t("auth.goToStore")}
-            className="mx-auto mb-4 flex size-10 items-center justify-center rounded-xl bg-primary"
+            className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 shadow-md shadow-primary/25 transition-transform duration-200 hover:scale-105"
           >
             <Store className="size-5 text-primary-foreground" aria-hidden />
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t("brand.name")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1.5 text-sm text-muted-foreground">
             {t("auth.signUpTagline")}
           </p>
         </div>
 
-        <Card>
+        <Card className="surface-elevated rounded-2xl border-border/70 bg-card/90 backdrop-blur-xl">
           <CardHeader>
             <CardTitle className="text-lg">{t("auth.signUpTitle")}</CardTitle>
             <CardDescription>
@@ -157,7 +164,7 @@ export default function SignupPage() {
             </form>
           </CardContent>
         </Card>
-      </div>
+      </motion.div>
     </div>
   );
 }

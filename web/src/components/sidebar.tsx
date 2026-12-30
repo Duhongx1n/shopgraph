@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import { Store, LogOut, Menu } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -39,22 +41,30 @@ function NavLink({
       onClick={onClick}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "group/navlink flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+        "group/navlink relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
         isActive
-          ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+          ? "text-primary"
+          : "text-muted-foreground hover:bg-accent/60 hover:text-accent-foreground",
       )}
     >
+      {isActive && (
+        <motion.span
+          layoutId="sidebar-active-pill"
+          transition={SPRING_SNAPPY}
+          aria-hidden
+          className="absolute inset-0 rounded-xl bg-primary/10 ring-1 ring-primary/15"
+        />
+      )}
       <Icon
         className={cn(
-          "size-4 shrink-0 transition-colors",
+          "relative z-10 size-4 shrink-0 transition-colors",
           isActive
             ? "text-primary"
             : "text-muted-foreground/70 group-hover/navlink:text-accent-foreground",
         )}
       />
-      <span className="flex-1">{label}</span>
-      {item.cartBadge && <CartBadge />}
+      <span className="relative z-10 flex-1">{label}</span>
+      {item.cartBadge && <span className="relative z-10"><CartBadge /></span>}
     </Link>
   );
 }
@@ -96,8 +106,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       {/* Brand */}
-      <div className="flex h-14 items-center gap-2 px-4">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary">
+      <div className="flex h-15 items-center gap-2.5 px-4">
+        <div className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-sm shadow-primary/25">
           <Store className="size-4 text-primary-foreground" />
         </div>
         <span className="flex-1 text-sm font-semibold tracking-tight">

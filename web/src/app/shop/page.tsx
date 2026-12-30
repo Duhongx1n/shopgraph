@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { pageEnter, listStagger, listItem, instant } from "@/lib/motion";
+import { pageEnter, heroStagger, heroItem, listStagger, listItem, cardHover, instant } from "@/lib/motion";
 import { ProductGridCard, type ShopProduct } from "@/components/shop/product-grid-card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,34 +38,54 @@ export default function ShopHome() {
       animate="visible"
     >
       {/* Hero */}
-      <section className="border-b bg-gradient-to-b from-muted/50 to-background">
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 sm:py-20">
-          <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+      <section className="border-b border-border/70 bg-ambient-mesh">
+        <motion.div
+          variants={reduce ? instant : heroStagger}
+          initial="hidden"
+          animate="visible"
+          className="mx-auto max-w-7xl px-4 py-18 text-center sm:px-6 sm:py-24"
+        >
+          <motion.span
+            variants={reduce ? instant : heroItem}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/85 px-3.5 py-1 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-md"
+          >
             <Bot className="size-3.5 text-primary" aria-hidden />
             {t("shopHome.badge")}
-          </span>
-          <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-5xl">
+          </motion.span>
+          <motion.h1
+            variants={reduce ? instant : heroItem}
+            className="mt-6 text-balance text-4xl font-bold tracking-tight sm:text-6xl"
+          >
             {t("shopHome.title")}
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-muted-foreground sm:text-lg">
+          </motion.h1>
+          <motion.p
+            variants={reduce ? instant : heroItem}
+            className="mx-auto mt-5 max-w-xl text-pretty leading-relaxed text-muted-foreground sm:text-lg"
+          >
             {t("shopHome.subtitle")}
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button render={<Link href="/shop/assistant" />} size="xl" className="shadow-sm">
+          </motion.p>
+          <motion.div
+            variants={reduce ? instant : heroItem}
+            className="mt-9 flex flex-wrap items-center justify-center gap-3"
+          >
+            <Button render={<Link href="/shop/assistant" />} size="xl" className="rounded-full px-7 shadow-md shadow-primary/20">
               <Bot data-icon="inline-start" aria-hidden /> {t("shopHome.askAssistant")}
             </Button>
-            <Button render={<Link href="/shop/products" />} variant="outline" size="xl">
+            <Button render={<Link href="/shop/products" />} variant="outline" size="xl" className="rounded-full bg-card/75 px-7 backdrop-blur-sm">
               {t("common.browseProducts")} <ArrowRight data-icon="inline-end" aria-hidden />
             </Button>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground/70">
+          </motion.div>
+          <motion.p
+            variants={reduce ? instant : heroItem}
+            className="mt-4 text-xs text-muted-foreground/80"
+          >
             {t("shopHome.tryExamples")}
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
       </section>
 
       {/* Demo scenarios — visible without login */}
-      <div className="border-b bg-muted/30">
+      <div className="border-b border-border/70 bg-muted/25">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
           <SectionHeader
             eyebrow={t("shopHome.scenariosEyebrow")}
@@ -93,23 +113,30 @@ export default function ShopHome() {
             <SectionHeader title={t("shopHome.categoriesTitle")} />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {categories.map((c) => (
-                <Link
+                <motion.div
                   key={c}
-                  href={`/shop/products?category=${encodeURIComponent(c)}`}
-                  className="group/cat overflow-hidden rounded-xl ring-1 ring-foreground/10"
+                  variants={reduce ? undefined : cardHover}
+                  initial="rest"
+                  whileHover="hover"
+                  whileTap="tap"
                 >
-                  <div className="relative aspect-[4/3] bg-muted">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={categoryImageUrl(c, 320, 240)}
-                      alt={c}
-                      className="size-full object-cover transition-transform duration-300 group-hover/cat:scale-105"
-                    />
-                    <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-2">
-                      <span className="text-sm font-medium text-white">{c}</span>
+                  <Link
+                    href={`/shop/products?category=${encodeURIComponent(c)}`}
+                    className="group/cat surface-elevated block overflow-hidden rounded-2xl border border-border/70"
+                  >
+                    <div className="relative aspect-[4/3] bg-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={categoryImageUrl(c, 320, 240)}
+                        alt={c}
+                        className="size-full object-cover transition-transform duration-500 ease-out group-hover/cat:scale-105"
+                      />
+                      <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 via-black/15 to-transparent p-3">
+                        <span className="text-sm font-semibold tracking-tight text-white">{c}</span>
+                      </div>
                     </div>
-                  </div>
-                </Link>
+                  </Link>
+                </motion.div>
               ))}
             </div>
           </section>

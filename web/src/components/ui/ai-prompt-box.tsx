@@ -192,8 +192,8 @@ export const PromptInputBox = React.forwardRef<HTMLDivElement, PromptInputBoxPro
           <div
             ref={ref}
             className={cn(
-              "rounded-2xl border bg-background shadow-sm transition-colors duration-200",
-              isLoading ? "border-primary/40" : "border-border hover:border-primary/30",
+              "surface-elevated rounded-2xl border bg-card/95 backdrop-blur-md transition-all duration-200 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15",
+              isLoading ? "border-primary/40" : "border-border/80 hover:border-primary/30",
               className
             )}
             onDragOver={(e) => e.preventDefault()}

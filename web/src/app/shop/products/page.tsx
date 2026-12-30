@@ -12,9 +12,12 @@ import { SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { useI18n } from "@/lib/i18n";
+import { motion, useReducedMotion } from "framer-motion";
+import { listStagger, listItem, SPRING_SNAPPY } from "@/lib/motion";
 
 function Catalog() {
   const { t } = useI18n();
+  const reduce = useReducedMotion();
   const params = useSearchParams();
   const search = params.get("search") ?? "";
   const category = params.get("category") ?? "";
@@ -51,35 +54,54 @@ function Catalog() {
 
       {/* Category chips */}
       {categories.length > 0 && (
-        <div className="mb-6 flex flex-wrap gap-2">
+        <div className="mb-7 flex flex-wrap gap-2">
           <Link
             href="/shop/products"
             className={cn(
-              "rounded-full border px-3 py-1 text-sm transition-colors hover:bg-accent",
-              !category && !search ? "border-primary/40 bg-primary/10 text-primary" : "bg-card",
+              "relative rounded-full border border-border/70 px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-accent/60",
+              !category && !search ? "border-transparent text-primary" : "bg-card/80 text-muted-foreground",
             )}
           >
-            {t("common.all")}
+            {!category && !search && (
+              <motion.span
+                layoutId="shop-category-pill"
+                transition={SPRING_SNAPPY}
+                aria-hidden
+                className="absolute inset-0 rounded-full bg-primary/10 ring-1 ring-primary/25"
+              />
+            )}
+            <span className="relative z-10">{t("common.all")}</span>
           </Link>
-          {categories.map((c) => (
-            <Link
-              key={c}
-              href={`/shop/products?category=${encodeURIComponent(c)}`}
-              className={cn(
-                "rounded-full border px-3 py-1 text-sm transition-colors hover:bg-accent",
-                category === c ? "border-primary/40 bg-primary/10 text-primary" : "bg-card",
-              )}
-            >
-              {c}
-            </Link>
-          ))}
+          {categories.map((c) => {
+            const active = category === c;
+            return (
+              <Link
+                key={c}
+                href={`/shop/products?category=${encodeURIComponent(c)}`}
+                className={cn(
+                  "relative rounded-full border border-border/70 px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-accent/60",
+                  active ? "border-transparent text-primary" : "bg-card/80 text-muted-foreground",
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="shop-category-pill"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden
+                    className="absolute inset-0 rounded-full bg-primary/10 ring-1 ring-primary/25"
+                  />
+                )}
+                <span className="relative z-10">{c}</span>
+              </Link>
+            );
+          })}
         </div>
       )}
 
       {products == null ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[4/3] w-full rounded-xl" />
+            <Skeleton key={i} className="aspect-[4/3] w-full rounded-2xl" />
           ))}
         </div>
       ) : products.length === 0 ? (
@@ -89,11 +111,18 @@ function Catalog() {
           </Button>
         </EmptyState>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <motion.div
+          variants={reduce ? undefined : listStagger}
+          initial={reduce ? undefined : "hidden"}
+          animate={reduce ? undefined : "visible"}
+          className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+        >
           {products.map((p) => (
-            <ProductGridCard key={p.id} product={p} />
+            <motion.div key={p.id} variants={reduce ? undefined : listItem}>
+              <ProductGridCard product={p} />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       )}
     </div>
   );

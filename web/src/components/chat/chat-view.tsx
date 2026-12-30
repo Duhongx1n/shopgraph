@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/sheet";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { messageEnter, SPRING_SNAPPY } from "@/lib/motion";
 import {
   MessageSquarePlusIcon,
   Trash2Icon,
@@ -804,38 +805,44 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
           className="flex-1 overflow-y-auto"
         >
           {messages.length === 0 && !isResponding ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
-              <div className="flex size-14 items-center justify-center rounded-full bg-primary/10">
+            <div className="flex h-full flex-col items-center justify-center gap-3.5 px-4 text-center">
+              <div className="flex size-15 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-primary/10 to-info/15 ring-1 ring-primary/20 shadow-sm">
                 <BotIcon className="size-7 text-primary" />
               </div>
-              <h3 className="text-base font-semibold">
+              <h3 className="text-lg font-semibold tracking-tight">
                 {t("chat.welcomeTitle")}
               </h3>
-              <p className="max-w-sm text-sm text-muted-foreground">
+              <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
                 {t("chat.welcomeSubtitle")}
               </p>
               {/* A demo serves recorded answers only for its tour prompts, so offering others would only lead to misses. */}
               {!tour && (
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
                   {QUICK_PROMPTS.map((s) => (
-                    <button
+                    <motion.button
                       key={s.label}
                       type="button"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.97 }}
+                      transition={SPRING_SNAPPY}
                       onClick={() => sendMessage(s.prompt)}
-                      className="rounded-full border bg-card px-3 py-1.5 text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-accent hover:text-foreground"
+                      className="rounded-full border border-border/70 bg-card/90 px-3.5 py-1.5 text-sm font-medium text-foreground/85 shadow-xs transition-colors hover:border-primary/40 hover:bg-accent hover:text-foreground"
                     >
                       {s.label}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               )}
               <DemoTourChips onPick={handlePickChip} disabled={isResponding} />
             </div>
           ) : (
-            <div className="mx-auto max-w-3xl px-4 py-4">
+            <div className="mx-auto max-w-3xl px-4 py-5">
               {messages.map((msg) => (
-                <div
+                <motion.div
                   key={msg.id}
+                  variants={messageEnter}
+                  initial="hidden"
+                  animate="visible"
                   data-message-role={msg.role}
                   className={`group/message mb-5 flex items-start gap-2.5 ${
                     msg.role === "user" ? "flex-row-reverse" : "flex-row"
@@ -951,7 +958,7 @@ export function ChatView({ devView = false }: { devView?: boolean }) {
                       />
                     )}
                   </div>
-                </div>
+                </motion.div>
               ))}
 
               <AnimatePresence>

@@ -4,11 +4,13 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowUp, Loader2, User as UserIcon, Bot } from "lucide-react";
+import { motion } from "framer-motion";
 import { api, type AgentStep, type GroundingReport } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { RichMessage } from "@/components/chat/rich-message";
 import { WaitingStatus } from "@/components/chat/waiting-status";
 import { useI18n } from "@/lib/i18n";
+import { heroStagger, heroItem, messageEnter, SPRING_SNAPPY } from "@/lib/motion";
 
 interface Msg {
   role: "user" | "assistant";
@@ -112,51 +114,70 @@ function Assistant() {
   }, [messages]);
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-3xl flex-col px-4 sm:px-6">
+    <div className="mx-auto flex h-[calc(100vh-4rem)] max-w-3xl flex-col px-4 sm:px-6">
       <div ref={scrollRef} className="flex-1 overflow-y-auto py-8">
         {messages.length === 0 ? (
-          <div className="mx-auto max-w-xl py-10 text-center">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10">
-              <Bot className="size-6 text-primary" aria-hidden />
-            </div>
-            <h1 className="mt-4 text-xl font-bold tracking-tight">{t("assistant.title")}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+          <motion.div
+            variants={heroStagger}
+            initial="hidden"
+            animate="visible"
+            className="mx-auto max-w-xl py-12 text-center"
+          >
+            <motion.div
+              variants={heroItem}
+              className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-primary/10 to-info/15 ring-1 ring-primary/20 shadow-sm"
+            >
+              <Bot className="size-7 text-primary" aria-hidden />
+            </motion.div>
+            <motion.h1 variants={heroItem} className="mt-5 text-2xl font-bold tracking-tight">
+              {t("assistant.title")}
+            </motion.h1>
+            <motion.p variants={heroItem} className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {t("assistant.subtitle")}
-            </p>
-            <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            </motion.p>
+            <motion.div variants={heroItem} className="mt-7 grid gap-2.5 sm:grid-cols-2">
               {starters.map((s) => (
-                <button
+                <motion.button
                   key={s}
                   type="button"
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={SPRING_SNAPPY}
                   onClick={() => send(s)}
-                  className="rounded-lg border bg-card px-3 py-2 text-left text-sm transition-colors hover:border-primary/40 hover:bg-accent"
+                  className="surface-elevated rounded-xl border border-border/70 bg-card/90 px-4 py-3 text-left text-sm font-medium text-foreground/90 transition-colors hover:border-primary/40 hover:bg-accent/50"
                 >
                   {s}
-                </button>
+                </motion.button>
               ))}
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {messages.map((m, i) => (
-              <div key={i} className={cn("flex gap-2.5", m.role === "user" ? "justify-end" : "justify-start")}>
+              <motion.div
+                key={i}
+                variants={messageEnter}
+                initial="hidden"
+                animate="visible"
+                className={cn("flex gap-3", m.role === "user" ? "justify-end" : "justify-start")}
+              >
                 {m.role === "assistant" && (
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/15">
                     <Bot className="size-4" />
                   </div>
                 )}
                 <div
                   className={cn(
-                    "flex max-w-[80%] flex-col gap-1",
+                    "flex max-w-[82%] flex-col gap-1",
                     m.role === "user" ? "items-end" : "items-start",
                   )}
                 >
                   <div
                     className={cn(
-                      "rounded-2xl px-4 py-2.5 text-sm",
+                      "rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
                       m.role === "user"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-foreground",
+                        ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                        : "border border-border/60 bg-card/90 text-foreground shadow-xs",
                     )}
                   >
                     {m.role === "assistant" && !m.content && streaming && i === messages.length - 1 ? (
@@ -173,11 +194,11 @@ function Assistant() {
                   </div>
                 </div>
                 {m.role === "user" && (
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs">
                     <UserIcon className="size-4" />
                   </div>
                 )}
-              </div>
+              </motion.div>
             ))}
           </div>
         )}
@@ -188,9 +209,9 @@ function Assistant() {
           e.preventDefault();
           send(input);
         }}
-        className="mb-4"
+        className="mb-5"
       >
-        <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-sm">
+        <div className="surface-elevated flex items-end gap-2 rounded-2xl border border-border/80 bg-card/95 p-2 backdrop-blur-md transition-all focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}

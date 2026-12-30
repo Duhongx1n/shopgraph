@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth-context";
 import { I18nProvider } from "@/lib/i18n";
+import { MotionProvider } from "@/components/motion-provider";
 import { PreviewBanner } from "@/components/preview-banner";
 import { PREVIEW } from "@/lib/preview/config";
 import "./globals.css";
@@ -45,10 +46,12 @@ export default function RootLayout({
             __html: `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`,
           }}
         />
-        <I18nProvider>
-          <PreviewBanner />
-          <AuthProvider>{children}</AuthProvider>
-        </I18nProvider>
+        <MotionProvider>
+          <I18nProvider>
+            <PreviewBanner />
+            <AuthProvider>{children}</AuthProvider>
+          </I18nProvider>
+        </MotionProvider>
         <Toaster
           position="bottom-right"
           richColors

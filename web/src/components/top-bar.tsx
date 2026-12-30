@@ -30,18 +30,18 @@ export function TopBar() {
     : "U";
 
   return (
-    <header className="hidden h-14 shrink-0 items-center gap-3 border-b bg-background px-4 lg:flex">
+    <header className="hidden h-15 shrink-0 items-center gap-3 border-b border-border/70 bg-background/80 px-5 backdrop-blur-xl supports-backdrop-filter:bg-background/65 lg:flex">
       <nav className="flex items-center gap-1.5 text-sm" aria-label="Breadcrumb">
         <span className="text-muted-foreground">{t("brand.name")}</span>
         <ChevronRight className="size-3.5 text-muted-foreground/50" />
-        <span className="font-medium">{title}</span>
+        <span className="font-semibold tracking-tight">{title}</span>
       </nav>
 
       <div className="ml-auto flex items-center gap-2">
         <button
           type="button"
           onClick={openCommandPalette}
-          className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted"
+          className="flex items-center gap-2 rounded-full border border-border/70 bg-muted/45 px-3.5 py-1.5 text-sm text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted/80 hover:text-foreground"
         >
           <Search className="size-4" />
           {/* The visible text is the accessible name (WCAG 2.5.3); below md it

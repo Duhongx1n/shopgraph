@@ -35,10 +35,10 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
   return (
     <CartProvider>
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <Link href="/shop" className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/75 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+          <Link href="/shop" className="group flex items-center gap-2.5">
+            <div className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-sm shadow-primary/25 transition-transform duration-200 group-hover:scale-105">
               <Store className="size-4 text-primary-foreground" />
             </div>
             <span className="hidden text-sm font-semibold tracking-tight sm:inline">
@@ -48,13 +48,13 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
 
           <form onSubmit={onSearch} className="ml-2 flex flex-1 items-center">
             <div className="relative w-full max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={t("common.search")}
                 aria-label={t("common.searchProducts")}
-                className="h-9 w-full rounded-lg border bg-muted/40 pl-9 pr-3 text-sm outline-none transition-colors focus:border-ring focus:bg-background"
+                className="h-9.5 w-full rounded-full border border-border/70 bg-muted/45 pl-10 pr-4 text-sm outline-none transition-all placeholder:text-muted-foreground/80 focus:border-primary/50 focus:bg-background focus:ring-2 focus:ring-primary/15"
               />
             </div>
           </form>

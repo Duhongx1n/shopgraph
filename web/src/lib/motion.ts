@@ -1,27 +1,42 @@
 /**
- * Shared framer-motion variants for the app shell and pages.
+ * Shared Motion (framer-motion) physics & variants for ShopGraph.
  *
- * Keep transitions short and physical — this is a productivity/shopping
- * surface, not a marketing splash. All durations are in seconds.
- *
- * Respect reduced-motion: components should read {@link prefersReducedMotion}
- * (or framer-motion's `useReducedMotion`) and pass {@link instant} variants /
- * `transition={{ duration: 0 }}` when the user opts out.
+ * Guidelines:
+ * - Animate only GPU-composited properties (`transform`, `opacity`).
+ * - Prefer physical springs for interactive state changes and micro-feedback.
+ * - Root `<MotionConfig reducedMotion="user">` handles OS reduced-motion
+ *   globally; components can also pass {@link instant} via `useReducedMotion`.
  */
 import type { Transition, Variants } from "framer-motion";
 
-/** Standard easing curve (ease-out-ish) used across the shell. */
+/** Standard ease-out curve for crisp non-spring transitions. */
 export const EASE_OUT: Transition["ease"] = [0.16, 1, 0.3, 1];
 
 export const DURATION = {
-  fast: 0.15,
-  base: 0.22,
-  slow: 0.35,
+  fast: 0.16,
+  base: 0.24,
+  slow: 0.38,
 } as const;
+
+/** Snappy spring for interactive micro-feedback (layoutId pills, hover/tap). */
+export const SPRING_SNAPPY: Transition = {
+  type: "spring",
+  stiffness: 420,
+  damping: 32,
+  mass: 0.8,
+};
+
+/** Gentle spring for cards, messages, and section entrances. */
+export const SPRING_GENTLE: Transition = {
+  type: "spring",
+  stiffness: 280,
+  damping: 28,
+  mass: 0.9,
+};
 
 /** Page / route content enter. */
 export const pageEnter: Variants = {
-  hidden: { opacity: 0, y: 8 },
+  hidden: { opacity: 0, y: 10 },
   visible: {
     opacity: 1,
     y: 0,
@@ -29,29 +44,59 @@ export const pageEnter: Variants = {
   },
 };
 
+/** Editorial hero stagger container. */
+export const heroStagger: Variants = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.06, delayChildren: 0.02 },
+  },
+};
+
+/** Hero child item. */
+export const heroItem: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: SPRING_GENTLE,
+  },
+};
+
 /** Container that staggers its children (use with {@link listItem}). */
 export const listStagger: Variants = {
   hidden: {},
   visible: {
-    transition: { staggerChildren: 0.05, delayChildren: 0.02 },
+    transition: { staggerChildren: 0.045, delayChildren: 0.02 },
   },
 };
 
 /** Item inside a {@link listStagger} container. */
 export const listItem: Variants = {
-  hidden: { opacity: 0, y: 6 },
+  hidden: { opacity: 0, y: 10 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: DURATION.fast, ease: EASE_OUT },
+    transition: SPRING_GENTLE,
   },
 };
 
-/** Subtle lift on hover for cards. */
+/** Tactile lift + press for interactive cards (GPU-only transform). */
 export const cardHover = {
-  rest: { y: 0 },
-  hover: { y: -2, transition: { duration: DURATION.fast, ease: EASE_OUT } },
+  rest: { y: 0, scale: 1 },
+  hover: { y: -4, scale: 1.008, transition: SPRING_SNAPPY },
+  tap: { y: -1, scale: 0.988, transition: SPRING_SNAPPY },
 } satisfies Variants;
+
+/** Chat message bubble entrance. */
+export const messageEnter: Variants = {
+  hidden: { opacity: 0, y: 8, scale: 0.985 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: SPRING_GENTLE,
+  },
+};
 
 /** Gentle pulse for streaming / in-progress indicators. */
 export const streamPulse: Variants = {
