@@ -252,6 +252,23 @@ export const en = {
   "product.askAbout": "Ask about this product",
   "product.tellMeMorePrompt": "Tell me more about {name}",
   "product.reviewsCount": "{count} reviews",
+
+  // Minimalist storefront navigation, hero & gallery
+  "nav.assistant": "AI Assistant",
+  "nav.orders": "Orders",
+  "nav.cart": "Cart",
+  "hero.headline": "Find what truly fits you",
+  "hero.subtitle": "Curated objects, guided by conversational intelligence.",
+  "hero.searchPlaceholder": "Describe what you're looking for…",
+  "hero.searchSubmit": "Ask AI",
+  "hero.quick1": "Noise-cancelling headphones under $350",
+  "hero.quick2": "Minimalist coffee gear",
+  "hero.quick3": "Compare top portable speakers",
+  "hero.exploreStore": "Explore collection",
+  "gallery.viewDetails": "Details",
+  "gallery.askAi": "Ask AI",
+  "gallery.curatedTitle": "Selected pieces",
+  "gallery.viewAll": "View all",
 } as const;
 
 export type TranslationKey = keyof typeof en;

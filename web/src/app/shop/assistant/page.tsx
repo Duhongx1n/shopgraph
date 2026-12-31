@@ -101,9 +101,9 @@ function Assistant() {
     [streaming, locale, t],
   );
 
-  // Auto-send a prompt passed via ?prompt= (e.g. from a product page).
+  // Auto-send a prompt passed via ?prompt= or ?q= (e.g. from Hero or product page).
   useEffect(() => {
-    const prompt = params.get("prompt");
+    const prompt = params.get("prompt") ?? params.get("q");
     if (prompt && !sentInitial.current) {
       sentInitial.current = true;
       void send(prompt);

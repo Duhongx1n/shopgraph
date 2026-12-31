@@ -1,12 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Star } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { Sparkles } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/images";
-import { cardHover } from "@/lib/motion";
-import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/lib/i18n";
 
 export interface ShopProduct {
@@ -23,8 +20,9 @@ export interface ShopProduct {
 }
 
 /**
- * Product tile — image, name, price, rating; links to detail. Shared by the
- * public storefront and the signed-in catalogue so both look the same.
+ * Borderless gallery-style product tile (Aesop / museum aesthetic):
+ * neutral studio mat, clean photography, two-line typography below,
+ * and subtle hover quick actions.
  */
 export function ProductGridCard({
   product,
@@ -33,67 +31,68 @@ export function ProductGridCard({
   product: ShopProduct;
   href?: string;
 }) {
-  const reduce = useReducedMotion();
   const { t } = useI18n();
-  const discount =
-    product.original_price && product.original_price > product.price
-      ? Math.round((1 - product.price / product.original_price) * 100)
-      : 0;
+  const hasDiscount =
+    product.original_price != null && product.original_price > product.price;
+  const aiHref = `/shop/assistant?q=${encodeURIComponent(
+    t("product.tellMeMorePrompt", { name: product.name }),
+  )}`;
 
   return (
-    <motion.div
-      variants={reduce ? undefined : cardHover}
-      initial="rest"
-      whileHover="hover"
-      whileTap="tap"
-    >
-      <Link
-        href={href}
-        className="group/card surface-elevated block overflow-hidden rounded-2xl border border-border/70 bg-card transition-colors hover:border-primary/35"
-      >
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted/70">
+    <article className="group/card flex flex-col">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#F5F5F5] dark:bg-zinc-900">
+        <Link href={href} className="block size-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={productImageUrl(product.id, 480, 360, product.image_url, product.category, product.name)}
-            alt={product.name}
-            className="size-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-105"
-          />
-          {discount > 0 && (
-            <Badge variant="destructive-solid" className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
-              {t("product.savePct", { pct: discount })}
-            </Badge>
-          )}
-        </div>
-        <div className="p-3.5">
-          {product.brand && (
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{product.brand}</p>
-          )}
-          <p className="mt-0.5 line-clamp-1 text-sm font-semibold tracking-tight text-foreground group-hover/card:text-primary transition-colors">{product.name}</p>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-semibold tabular-nums text-foreground">
-                {formatPrice(product.price)}
-              </span>
-              {discount > 0 && (
-                <span className="text-xs tabular-nums text-muted-foreground line-through">
-                  {formatPrice(product.original_price!)}
-                </span>
-              )}
-            </div>
-            {product.rating != null && product.rating > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-muted/70 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                <Star className="size-3 fill-warning text-warning" />
-                {product.rating.toFixed(1)}
-              </span>
+            src={productImageUrl(
+              product.id,
+              640,
+              800,
+              product.image_url,
+              product.category,
+              product.name,
             )}
-          </div>
+            alt={product.name}
+            className="size-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.035]"
+          />
+        </Link>
+
+        {/* Minimalist hover quick actions */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-2 opacity-0 transition-all duration-300 ease-out group-hover/card:pointer-events-auto group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-within/card:pointer-events-auto group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100">
+          <Link
+            href={href}
+            className="inline-flex h-8 items-center rounded-full bg-background/90 px-3.5 text-xs font-medium text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-background"
+          >
+            {t("gallery.viewDetails")}
+          </Link>
+          <Link
+            href={aiHref}
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground/90 px-3.5 text-xs font-medium text-background shadow-sm backdrop-blur-md transition-opacity hover:opacity-100"
+          >
+            <Sparkles className="size-3" aria-hidden />
+            <span>{t("gallery.askAi")}</span>
+          </Link>
+        </div>
+      </div>
+
+      <Link href={href} className="mt-3.5 block space-y-1">
+        <h3 className="line-clamp-1 text-sm font-medium tracking-[-0.01em] text-foreground transition-opacity group-hover/card:opacity-75">
+          {product.name}
+        </h3>
+        <div className="flex items-baseline gap-2 text-sm tabular-nums text-muted-foreground">
+          <span>{formatPrice(product.price)}</span>
+          {hasDiscount && (
+            <span className="text-xs text-muted-foreground/60 line-through">
+              {formatPrice(product.original_price!)}
+            </span>
+          )}
           {product.in_stock === false && (
-            <p className="mt-1.5 text-xs font-medium text-destructive">
-              {t("product.outOfStock")}
-            </p>
+            <span className="text-xs text-muted-foreground/75">
+              · {t("product.outOfStock")}
+            </span>
           )}
         </div>
       </Link>
-    </motion.div>
+    </article>
   );
 }

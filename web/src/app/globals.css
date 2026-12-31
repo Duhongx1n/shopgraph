@@ -57,8 +57,8 @@
 }
 
 :root {
-  --background: oklch(0.99 0.003 85);
-  --foreground: oklch(0.16 0.02 260);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0.01 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.16 0.02 260);
   --popover: oklch(1 0 0);
@@ -100,8 +100,8 @@
 }
 
 .dark {
-  --background: oklch(0.125 0.016 262);
-  --foreground: oklch(0.96 0.005 255);
+  --background: oklch(0.105 0.008 260);
+  --foreground: oklch(0.96 0.004 255);
   --card: oklch(0.168 0.018 262);
   --card-foreground: oklch(0.96 0.005 255);
   --popover: oklch(0.168 0.018 262);
@@ -180,6 +180,83 @@
   box-shadow:
     0 1px 2px oklch(0 0 0 / 28%),
     0 12px 32px -12px oklch(0 0 0 / 45%);
+}
+
+/* Minimalist wow-hero breathing aurora & flowing pearlescent capsule border */
+@keyframes aurora-breathe {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes aurora-breathe-alt {
+  0%, 100% {
+    transform: translate3d(4%, 2%, 0) scale(1.04);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(-5%, -3%, 0) scale(0.96);
+    opacity: 0.9;
+  }
+}
+
+@keyframes capsule-sheen {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.wow-aurora-primary {
+  animation: aurora-breathe 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.wow-aurora-secondary {
+  animation: aurora-breathe-alt 20s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.wow-capsule-border {
+  background-image: linear-gradient(
+    115deg,
+    oklch(0.84 0.02 250 / 75%),
+    oklch(0.76 0.09 235 / 80%),
+    oklch(0.85 0.07 85 / 85%),
+    oklch(0.78 0.08 280 / 75%),
+    oklch(0.84 0.02 250 / 75%)
+  );
+  background-size: 240% 240%;
+  animation: capsule-sheen 9s ease-in-out infinite;
+}
+
+.dark .wow-capsule-border {
+  background-image: linear-gradient(
+    115deg,
+    oklch(0.42 0.02 255 / 70%),
+    oklch(0.62 0.11 230 / 75%),
+    oklch(0.70 0.09 82 / 75%),
+    oklch(0.58 0.11 285 / 70%),
+    oklch(0.42 0.02 255 / 70%)
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wow-aurora-primary,
+  .wow-aurora-secondary,
+  .wow-capsule-border {
+    animation: none;
+  }
 }
 
 /* Static preview (#301): the banner above the app takes 2.25rem, so full-height shells give it back. */

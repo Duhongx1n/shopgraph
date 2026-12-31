@@ -254,4 +254,21 @@ export const zh: Record<TranslationKey, string> = {
   "product.askAbout": "咨询此商品",
   "product.tellMeMorePrompt": "介绍一下 {name} 的详情",
   "product.reviewsCount": "{count} 条评价",
+
+  // Minimalist storefront navigation, hero & gallery
+  "nav.assistant": "AI 导购",
+  "nav.orders": "订单",
+  "nav.cart": "购物车",
+  "hero.headline": "找到真正适合你的好物",
+  "hero.subtitle": "精选好物，由懂你的 AI 导购娓娓道来。",
+  "hero.searchPlaceholder": "说说你想找什么好物，或预算与使用场景…",
+  "hero.searchSubmit": "问 AI",
+  "hero.quick1": "350 美元以内降噪耳机",
+  "hero.quick2": "极简手冲咖啡器具",
+  "hero.quick3": "对比热门便携蓝牙音箱",
+  "hero.exploreStore": "探索精选商品",
+  "gallery.viewDetails": "查看详情",
+  "gallery.askAi": "问 AI",
+  "gallery.curatedTitle": "精选陈列",
+  "gallery.viewAll": "查看全部",
 };

@@ -1,229 +1,132 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  Store,
-  ShoppingBag,
-  Package,
-  BadgePercent,
-  Star,
-  Boxes,
-  LifeBuoy,
-  ArrowRight,
-  Workflow,
-  Database,
-  Cpu,
-  type LucideIcon,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, ShoppingBag } from "lucide-react";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LanguageToggle } from "@/components/ui/language-toggle";
-import { useI18n } from "@/lib/i18n";
-import { heroStagger, heroItem, listStagger, listItem, cardHover, instant } from "@/lib/motion";
+import { WowHero } from "@/components/shop/wow-hero";
+import { ProductGridCard, type ShopProduct } from "@/components/shop/product-grid-card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const REPO_URL = "https://github.com/Duhongx1n/shopgraph";
 
-interface AgentCard {
-  name: string;
-  blurb: string;
-  icon: LucideIcon;
-}
-
-const AGENTS: AgentCard[] = [
-  { name: "Product Discovery", blurb: "Hybrid pgvector semantic + keyword search and recommendations.", icon: ShoppingBag },
-  { name: "Order Management", blurb: "Track orders, shipments, and HITL return/replace approvals.", icon: Package },
-  { name: "Pricing & Promotions", blurb: "Live deals, coupons, and price history breakdowns.", icon: BadgePercent },
-  { name: "Reviews & Sentiment", blurb: "Summarized customer reviews and sentiment signals.", icon: Star },
-  { name: "Inventory & Fulfillment", blurb: "Real-time stock checks and shipping estimates via MCP.", icon: Boxes },
-  { name: "Merchant Ops", blurb: "Store analytics, operations, and internal support workflows.", icon: LifeBuoy },
-];
-
-const STACK = [
-  "LangGraph",
-  "A2A 1.0 + MCP 2.x",
-  "OAuth 2.1 JWKS",
-  "Next.js 16",
-  "PostgreSQL + pgvector",
-  "OpenTelemetry → Aspire",
-];
-
 export function Landing() {
-  const reduce = useReducedMotion();
+  const { user } = useAuth();
   const { t } = useI18n();
+  const [products, setProducts] = useState<ShopProduct[] | null>(null);
+
+  useEffect(() => {
+    api
+      .getProducts({ sort: "rating" })
+      .then((r) => setProducts(((r?.products ?? []) as ShopProduct[]).slice(0, 6)))
+      .catch(() => setProducts([]));
+  }, []);
+
+  const thirdLink = user
+    ? { href: "/orders", label: t("nav.orders") }
+    : { href: "/login", label: t("common.signIn") };
 
   return (
-    <div className="min-h-screen bg-background bg-ambient-mesh">
-      {/* Nav */}
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/75 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-sm shadow-primary/25">
-              <Store className="size-4 text-primary-foreground" />
-            </div>
-            <span className="text-sm font-semibold tracking-tight">
-              {t("brand.name")}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
+    <div className="flex min-h-screen flex-col bg-background">
+      {/* Ultra-minimal single-row header */}
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/80 backdrop-blur-xl supports-backdrop-filter:bg-background/70">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link
+            href="/shop"
+            className="text-[15px] font-medium tracking-[-0.025em] text-foreground transition-opacity hover:opacity-75"
+          >
+            {t("brand.name")}
+          </Link>
+
+          <nav aria-label="Main navigation" className="flex items-center gap-6 sm:gap-8">
+            <Link
+              href="/shop/products"
+              className="text-xs tracking-wide text-muted-foreground transition-colors hover:text-foreground sm:text-[13px]"
+            >
+              {t("common.products")}
+            </Link>
+            <Link
+              href="/shop/assistant"
+              className="text-xs tracking-wide text-muted-foreground transition-colors hover:text-foreground sm:text-[13px]"
+            >
+              {t("nav.assistant")}
+            </Link>
+            <Link
+              href={thirdLink.href}
+              className="text-xs tracking-wide text-muted-foreground transition-colors hover:text-foreground sm:text-[13px]"
+            >
+              {thirdLink.label}
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-1 sm:gap-1.5">
             <LanguageToggle />
             <ThemeToggle />
-            <Button render={<Link href={REPO_URL} />} variant="ghost" size="sm">
-              <span className="max-sm:sr-only">GitHub</span>
-              <ArrowRight className="size-3.5" />
-            </Button>
-            <Button render={<Link href="/login" />} size="sm">
-              {t("common.signIn")}
-            </Button>
+            <Link
+              href={user ? "/cart" : "/login"}
+              aria-label={t("nav.cart")}
+              className="inline-flex size-8 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-muted/60 hover:text-foreground"
+            >
+              <ShoppingBag className="size-4" strokeWidth={1.75} aria-hidden />
+            </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <motion.section
-        variants={reduce ? instant : heroStagger}
-        initial="hidden"
-        animate="visible"
-        className="mx-auto max-w-3xl px-4 pb-12 pt-16 text-center sm:px-6 sm:pt-24"
-      >
-        <motion.span
-          variants={reduce ? instant : heroItem}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-3.5 py-1 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-md"
-        >
-          <Cpu className="size-3.5 text-primary" />
-          5+1 specialist agents · LangGraph + A2A 1.0
-        </motion.span>
-        <motion.h1
-          variants={reduce ? instant : heroItem}
-          className="mt-6 text-balance text-4xl font-bold tracking-tight sm:text-6xl"
-        >
-          A multi-agent platform for{" "}
-          <span className="bg-gradient-to-r from-primary via-primary to-info bg-clip-text text-transparent">
-            e-commerce
-          </span>
-        </motion.h1>
-        <motion.p
-          variants={reduce ? instant : heroItem}
-          className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
-        >
-          Product discovery, orders, pricing, reviews, inventory, and merchant
-          ops — orchestrated by LangGraph over A2A 1.0 and MCP 2.x with
-          human-in-the-loop approvals.
-        </motion.p>
-        <motion.div
-          variants={reduce ? instant : heroItem}
-          className="mt-9 flex flex-wrap items-center justify-center gap-3"
-        >
-          <Button render={<Link href="/shop" />} size="xl" className="rounded-full px-7 shadow-md shadow-primary/20">
-            Try the demo <ArrowRight data-icon="inline-end" aria-hidden />
-          </Button>
-          <Button
-            render={<Link href={REPO_URL} />}
-            variant="outline"
-            size="xl"
-            className="rounded-full bg-card/70 px-7 backdrop-blur-sm"
-          >
-            View on GitHub
-          </Button>
-        </motion.div>
-        <motion.div
-          variants={reduce ? instant : heroItem}
-          className="mt-9 flex flex-wrap items-center justify-center gap-2"
-        >
-          {STACK.map((s) => (
-            <span
-              key={s}
-              className="rounded-full border border-border/70 bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm"
-            >
-              {s}
-            </span>
-          ))}
-        </motion.div>
-      </motion.section>
+      <main className="flex-1">
+        <WowHero featuredProducts={(products ?? []).slice(0, 2)} showExploreCta />
 
-      {/* Architecture flow */}
-      <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <div className="grid items-stretch gap-3 sm:grid-cols-4">
-          {[
-            { label: "Next.js frontend", sub: "Storefront + /lab", icon: Store },
-            { label: "Orchestrator", sub: "5 LangGraph modes", icon: Workflow },
-            { label: "5+1 specialist agents", sub: "A2A 1.0 + MCP 2.x", icon: Cpu },
-            { label: "PostgreSQL + Redis", sub: "pgvector + checkpoints", icon: Database },
-          ].map((n, i) => (
-            <motion.div
-              key={n.label}
-              variants={reduce ? undefined : cardHover}
-              initial="rest"
-              whileHover="hover"
-              className="relative"
+        {/* Curated borderless 3-column showcase */}
+        <section className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
+          <div className="mb-10 flex items-baseline justify-between border-b border-border/40 pb-4">
+            <h2 className="text-sm font-medium tracking-wide text-foreground">
+              {t("gallery.curatedTitle")}
+            </h2>
+            <Link
+              href="/shop/products"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              <div className="surface-elevated flex h-full flex-col items-center rounded-2xl border border-border/70 bg-card/90 p-5 text-center backdrop-blur-sm">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <n.icon className="size-5" />
+              <span>{t("gallery.viewAll")}</span>
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
+
+          {products == null ? (
+            <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="space-y-3">
+                  <Skeleton className="aspect-[4/5] w-full rounded-xl" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3.5 w-1/4" />
                 </div>
-                <p className="mt-3 text-sm font-semibold tracking-tight">{n.label}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{n.sub}</p>
-              </div>
-              {i < 3 && (
-                <ArrowRight className="absolute -right-2.5 top-1/2 hidden size-4 -translate-y-1/2 text-muted-foreground/50 sm:block" />
-              )}
-            </motion.div>
-          ))}
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((p) => (
+                <ProductGridCard key={p.id} product={p} />
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="border-t border-border/40">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:px-6">
+          <span>{t("shopLayout.footerTagline")}</span>
+          <div className="flex items-center gap-6">
+            <Link href="/shop" className="transition-colors hover:text-foreground">
+              {t("hero.exploreStore")}
+            </Link>
+            <Link href={REPO_URL} className="transition-colors hover:text-foreground">
+              GitHub
+            </Link>
+          </div>
         </div>
-      </section>
-
-      {/* Agents grid */}
-      <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-        <h2 className="text-center text-2xl font-bold tracking-tight">
-          Meet the agents
-        </h2>
-        <p className="mt-1.5 text-center text-sm text-muted-foreground">
-          Each specialist owns its domain tools, prompts, and protocol boundaries.
-        </p>
-        <motion.div
-          variants={reduce ? undefined : listStagger}
-          initial={reduce ? undefined : "hidden"}
-          animate={reduce ? undefined : "visible"}
-          className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {AGENTS.map((a) => (
-            <motion.div
-              key={a.name}
-              variants={reduce ? undefined : listItem}
-              whileHover={reduce ? undefined : { y: -4 }}
-              className="surface-elevated rounded-2xl border border-border/70 bg-card/90 p-5 transition-colors hover:border-primary/30"
-            >
-              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <a.icon className="size-4.5" />
-              </div>
-              <p className="mt-3.5 text-sm font-semibold tracking-tight">{a.name}</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{a.blurb}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section>
-
-      {/* CTA */}
-      <section className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6">
-        <div className="surface-elevated rounded-3xl border border-border/70 bg-card/90 p-9 backdrop-blur-md">
-          <h2 className="text-2xl font-bold tracking-tight">
-            See the agents collaborate
-          </h2>
-          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Sign in with a demo account or browse the storefront to search
-            products, track orders, and compare LangGraph orchestration modes.
-          </p>
-          <Button render={<Link href="/shop" />} size="xl" className="mt-6 rounded-full px-8 shadow-md shadow-primary/20">
-            Launch the demo <ArrowRight data-icon="inline-end" aria-hidden />
-          </Button>
-        </div>
-      </section>
-
-      <footer className="mx-auto max-w-6xl px-4 py-8 text-center text-xs text-muted-foreground sm:px-6">
-        ShopGraph · LangGraph Multi-Agent E-Commerce Platform ·{" "}
-        <Link href={REPO_URL} className="text-primary hover:underline">
-          GitHub
-        </Link>
       </footer>
     </div>
   );
