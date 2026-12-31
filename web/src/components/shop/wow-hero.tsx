@@ -13,20 +13,16 @@ import {
 } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { formatPrice } from "@/lib/format";
-import { productImageUrl } from "@/lib/images";
 import { EASE_OUT } from "@/lib/motion";
-import type { ShopProduct } from "@/components/shop/product-grid-card";
 
 interface WowHeroProps {
-  featuredProducts: ShopProduct[];
   showExploreCta?: boolean;
 }
 
-const SPRING_PARALLAX = { stiffness: 120, damping: 24, mass: 0.7 } as const;
-const SPRING_TILT = { stiffness: 160, damping: 22, mass: 0.6 } as const;
+const SPRING_PARALLAX = { stiffness: 110, damping: 24, mass: 0.75 } as const;
+const SPRING_TILT = { stiffness: 150, damping: 22, mass: 0.65 } as const;
 
-export function WowHero({ featuredProducts, showExploreCta = false }: WowHeroProps) {
+export function WowHero({ showExploreCta = false }: WowHeroProps) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -41,24 +37,24 @@ export function WowHero({ featuredProducts, showExploreCta = false }: WowHeroPro
   const tiltX = useSpring(rawX, SPRING_TILT);
   const tiltY = useSpring(rawY, SPRING_TILT);
 
-  // Subtle GPU-composited parallax for aurora ribbons
+  // GPU-composited parallax for aurora ribbons
   const auroraX = useTransform(smoothX, [-0.5, 0.5], [-28, 28]);
   const auroraY = useTransform(smoothY, [-0.5, 0.5], [-18, 18]);
   const auroraAltX = useTransform(smoothX, [-0.5, 0.5], [22, -22]);
   const auroraAltY = useTransform(smoothY, [-0.5, 0.5], [14, -14]);
 
-  // 3D micro-tilt & opposite parallax for the two floating featured products
-  const leftRotateY = useTransform(tiltX, [-0.5, 0.5], [-9, 9]);
-  const leftRotateX = useTransform(tiltY, [-0.5, 0.5], [7, -7]);
-  const leftX = useTransform(smoothX, [-0.5, 0.5], [-14, 14]);
-  const leftY = useTransform(smoothY, [-0.5, 0.5], [-10, 10]);
+  // Subtle 3D micro-tilt & opposite parallax for left/right glass sculptures
+  const leftRotateY = useTransform(tiltX, [-0.5, 0.5], [-11, 11]);
+  const leftRotateX = useTransform(tiltY, [-0.5, 0.5], [9, -9]);
+  const leftX = useTransform(smoothX, [-0.5, 0.5], [-18, 18]);
+  const leftY = useTransform(smoothY, [-0.5, 0.5], [-12, 12]);
 
-  const rightRotateY = useTransform(tiltX, [-0.5, 0.5], [-9, 9]);
-  const rightRotateX = useTransform(tiltY, [-0.5, 0.5], [7, -7]);
-  const rightX = useTransform(smoothX, [-0.5, 0.5], [14, -14]);
-  const rightY = useTransform(smoothY, [-0.5, 0.5], [10, -10]);
+  const rightRotateY = useTransform(tiltX, [-0.5, 0.5], [-11, 11]);
+  const rightRotateX = useTransform(tiltY, [-0.5, 0.5], [9, -9]);
+  const rightX = useTransform(smoothX, [-0.5, 0.5], [18, -18]);
+  const rightY = useTransform(smoothY, [-0.5, 0.5], [12, -12]);
 
-  // Scroll-linked fade & lift out for floating products
+  // Scroll-linked smooth fade & upward drift for ambient sculptures
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
@@ -90,8 +86,6 @@ export function WowHero({ featuredProducts, showExploreCta = false }: WowHeroPro
   const tokenDelay = locale === "zh" ? 0.032 : 0.065;
 
   const quickPrompts = [t("hero.quick1"), t("hero.quick2"), t("hero.quick3")];
-  const leftProduct = featuredProducts[0] ?? null;
-  const rightProduct = featuredProducts[1] ?? null;
 
   return (
     <section
@@ -128,143 +122,203 @@ export function WowHero({ featuredProducts, showExploreCta = false }: WowHeroPro
         </motion.div>
       </div>
 
-      {/* Left floating 3D product (desktop only) */}
-      {leftProduct && (
+      {/* Left ambient glassmorphic orb + tilted orbital halo (desktop only) */}
+      <motion.div
+        aria-hidden
+        style={
+          reduce
+            ? undefined
+            : {
+                opacity: floatOpacity,
+                y: floatScrollY,
+                perspective: 1000,
+              }
+        }
+        className="pointer-events-none absolute left-4 top-[48%] hidden -translate-y-1/2 lg:block xl:left-14"
+      >
         <motion.div
+          initial={reduce ? false : { opacity: 0, x: -20, scale: 0.92 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          transition={
+            reduce
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 160, damping: 24, delay: 0.18 }
+          }
           style={
             reduce
               ? undefined
               : {
-                  opacity: floatOpacity,
-                  y: floatScrollY,
-                  perspective: 1000,
+                  x: leftX,
+                  y: leftY,
+                  rotateX: leftRotateX,
+                  rotateY: leftRotateY,
+                  transformStyle: "preserve-3d",
                 }
           }
-          className="pointer-events-auto absolute left-6 top-[46%] hidden -translate-y-1/2 lg:block xl:left-14"
         >
           <motion.div
-            initial={reduce ? undefined : { opacity: 0, x: -24, scale: 0.94 }}
-            animate={reduce ? undefined : { opacity: 1, x: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 200, damping: 24, delay: 0.2 }}
-            style={
-              reduce
-                ? undefined
-                : {
-                    x: leftX,
-                    y: leftY,
-                    rotateX: leftRotateX,
-                    rotateY: leftRotateY,
-                    transformStyle: "preserve-3d",
-                  }
+            animate={reduce ? undefined : { y: [-6, 6, -6] }}
+            transition={
+              reduce ? undefined : { duration: 9, repeat: Infinity, ease: "easeInOut" }
             }
+            className="relative flex size-52 items-center justify-center opacity-80 xl:size-60 dark:opacity-85"
           >
-            <motion.div
-              animate={reduce ? undefined : { y: [-5, 5, -5] }}
-              transition={reduce ? undefined : { duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <Link
-                href={`/shop/products/${leftProduct.id}`}
-                className="group block w-40 xl:w-48"
-              >
-                <div className="overflow-hidden rounded-2xl bg-[#F5F5F5] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.22)] ring-1 ring-black/[0.04] transition-transform duration-500 ease-out group-hover:scale-[1.03] dark:bg-zinc-900 dark:ring-white/[0.07]">
-                  <div className="aspect-[4/5] overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={productImageUrl(
-                        leftProduct.id,
-                        400,
-                        500,
-                        leftProduct.image_url,
-                        leftProduct.category,
-                        leftProduct.name,
-                      )}
-                      alt={leftProduct.name}
-                      className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    />
-                  </div>
-                </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-2 px-0.5 opacity-80 transition-opacity group-hover:opacity-100">
-                  <span className="truncate text-xs font-medium text-foreground">
-                    {leftProduct.name}
-                  </span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {formatPrice(leftProduct.price)}
-                  </span>
-                </div>
-              </Link>
-            </motion.div>
-          </motion.div>
-        </motion.div>
-      )}
+            {/* Soft radial atmospheric halo blending into the aurora */}
+            <div
+              className="absolute inset-4 rounded-full blur-2xl"
+              style={{
+                background:
+                  "radial-gradient(circle at 40% 35%, oklch(0.82 0.09 235 / 34%), oklch(0.84 0.07 285 / 18%) 55%, transparent 75%)",
+              }}
+            />
 
-      {/* Right floating 3D product (desktop only) */}
-      {rightProduct && (
+            {/* Ultra-thin tilted orbital halo ring */}
+            <div className="absolute h-20 w-56 -rotate-[24deg] rounded-full border border-foreground/[0.08] shadow-[inset_0_0_18px_oklch(0.85_0.06_240/12%)] xl:h-24 xl:w-64 dark:border-white/[0.12]">
+              <span
+                className="absolute -right-1 top-1/2 size-2 -translate-y-1/2 rounded-full blur-[0.5px]"
+                style={{
+                  background:
+                    "radial-gradient(circle, oklch(0.95 0.04 235 / 95%), oklch(0.78 0.1 255 / 40%) 70%, transparent)",
+                }}
+              />
+            </div>
+
+            {/* Primary frosted glass sphere with multi-layer specular refraction */}
+            <div
+              className="relative size-32 rounded-full backdrop-blur-md ring-1 ring-black/[0.06] xl:size-36 dark:ring-white/[0.14]"
+              style={{
+                background:
+                  "radial-gradient(circle at 30% 26%, oklch(0.99 0.01 240 / 72%) 0%, oklch(0.88 0.05 235 / 26%) 38%, oklch(0.76 0.07 275 / 16%) 70%, oklch(0.88 0.06 85 / 22%) 100%)",
+                boxShadow:
+                  "inset 0 1px 2px rgba(255,255,255,0.55), inset 0 -10px 24px rgba(120,140,210,0.12), 0 24px 48px -28px rgba(15,23,42,0.22)",
+              }}
+            >
+              {/* Soft inner specular crescent */}
+              <div
+                className="absolute left-3.5 top-3 h-8 w-12 -rotate-[28deg] rounded-full blur-sm"
+                style={{
+                  background:
+                    "radial-gradient(ellipse, rgba(255,255,255,0.65), transparent 72%)",
+                }}
+              />
+            </div>
+
+            {/* Companion satellite glass orb */}
+            <motion.div
+              animate={reduce ? undefined : { y: [4, -4, 4], x: [-2, 2, -2] }}
+              transition={
+                reduce ? undefined : { duration: 6.5, repeat: Infinity, ease: "easeInOut" }
+              }
+              className="absolute right-6 top-6 size-9 rounded-full backdrop-blur-sm ring-1 ring-black/[0.05] xl:size-10 dark:ring-white/[0.14]"
+              style={{
+                background:
+                  "radial-gradient(circle at 32% 28%, oklch(0.99 0.01 85 / 78%) 0%, oklch(0.88 0.06 85 / 28%) 48%, oklch(0.82 0.06 235 / 16%) 100%)",
+                boxShadow: "inset 0 1px 1px rgba(255,255,255,0.6)",
+              }}
+            />
+          </motion.div>
+        </motion.div>
+      </motion.div>
+
+      {/* Right ambient frosted prism geometry + refractive halo (desktop only) */}
+      <motion.div
+        aria-hidden
+        style={
+          reduce
+            ? undefined
+            : {
+                opacity: floatOpacity,
+                y: floatScrollY,
+                perspective: 1000,
+              }
+        }
+        className="pointer-events-none absolute right-4 top-[52%] hidden -translate-y-1/2 lg:block xl:right-14"
+      >
         <motion.div
+          initial={reduce ? false : { opacity: 0, x: 20, scale: 0.92 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          transition={
+            reduce
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 160, damping: 24, delay: 0.26 }
+          }
           style={
             reduce
               ? undefined
               : {
-                  opacity: floatOpacity,
-                  y: floatScrollY,
-                  perspective: 1000,
+                  x: rightX,
+                  y: rightY,
+                  rotateX: rightRotateX,
+                  rotateY: rightRotateY,
+                  transformStyle: "preserve-3d",
                 }
           }
-          className="pointer-events-auto absolute right-6 top-[54%] hidden -translate-y-1/2 lg:block xl:right-14"
         >
           <motion.div
-            initial={reduce ? undefined : { opacity: 0, x: 24, scale: 0.94 }}
-            animate={reduce ? undefined : { opacity: 1, x: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 200, damping: 24, delay: 0.3 }}
-            style={
-              reduce
-                ? undefined
-                : {
-                    x: rightX,
-                    y: rightY,
-                    rotateX: rightRotateX,
-                    rotateY: rightRotateY,
-                    transformStyle: "preserve-3d",
-                  }
+            animate={reduce ? undefined : { y: [6, -6, 6] }}
+            transition={
+              reduce ? undefined : { duration: 10, repeat: Infinity, ease: "easeInOut" }
             }
+            className="relative flex size-52 items-center justify-center opacity-80 xl:size-60 dark:opacity-85"
           >
-            <motion.div
-              animate={reduce ? undefined : { y: [5, -5, 5] }}
-              transition={reduce ? undefined : { duration: 8.5, repeat: Infinity, ease: "easeInOut" }}
+            {/* Soft champagne / ice-blue back-glow */}
+            <div
+              className="absolute inset-4 rounded-full blur-2xl"
+              style={{
+                background:
+                  "radial-gradient(circle at 58% 45%, oklch(0.87 0.07 85 / 30%), oklch(0.80 0.08 235 / 20%) 58%, transparent 78%)",
+              }}
+            />
+
+            {/* Concentric refractive hairline halo */}
+            <div className="absolute size-36 rounded-full border border-foreground/[0.07] xl:size-40 dark:border-white/[0.1]" />
+
+            {/* Primary tilted frosted glass prism shard */}
+            <div
+              className="relative h-40 w-24 rotate-[16deg] overflow-hidden rounded-[28px] backdrop-blur-md ring-1 ring-black/[0.06] xl:h-44 xl:w-26 dark:ring-white/[0.14]"
+              style={{
+                background:
+                  "linear-gradient(148deg, oklch(0.99 0.01 240 / 52%) 0%, oklch(0.88 0.05 235 / 20%) 45%, oklch(0.88 0.06 85 / 24%) 100%)",
+                boxShadow:
+                  "inset 0 1px 1.5px rgba(255,255,255,0.52), 0 24px 48px -28px rgba(15,23,42,0.2)",
+              }}
             >
-              <Link
-                href={`/shop/products/${rightProduct.id}`}
-                className="group block w-40 xl:w-48"
-              >
-                <div className="overflow-hidden rounded-2xl bg-[#F5F5F5] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.22)] ring-1 ring-black/[0.04] transition-transform duration-500 ease-out group-hover:scale-[1.03] dark:bg-zinc-900 dark:ring-white/[0.07]">
-                  <div className="aspect-[4/5] overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={productImageUrl(
-                        rightProduct.id,
-                        400,
-                        500,
-                        rightProduct.image_url,
-                        rightProduct.category,
-                        rightProduct.name,
-                      )}
-                      alt={rightProduct.name}
-                      className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    />
-                  </div>
-                </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-2 px-0.5 opacity-80 transition-opacity group-hover:opacity-100">
-                  <span className="truncate text-xs font-medium text-foreground">
-                    {rightProduct.name}
-                  </span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {formatPrice(rightProduct.price)}
-                  </span>
-                </div>
-              </Link>
-            </motion.div>
+              {/* Diagonal internal prism sheen */}
+              <div
+                className="absolute -inset-y-6 left-1/3 w-8 rotate-[18deg] blur-md"
+                style={{
+                  background:
+                    "linear-gradient(180deg, transparent, rgba(255,255,255,0.48), transparent)",
+                }}
+              />
+            </div>
+
+            {/* Secondary intersecting slim frosted glass facet */}
+            <motion.div
+              animate={reduce ? undefined : { y: [-3, 3, -3] }}
+              transition={
+                reduce ? undefined : { duration: 7.5, repeat: Infinity, ease: "easeInOut" }
+              }
+              className="absolute bottom-7 left-8 h-24 w-14 -rotate-[18deg] rounded-[20px] backdrop-blur-md ring-1 ring-black/[0.05] xl:h-28 xl:w-16 dark:ring-white/[0.12]"
+              style={{
+                background:
+                  "linear-gradient(160deg, oklch(0.95 0.03 265 / 42%) 0%, oklch(0.84 0.07 235 / 16%) 60%, oklch(0.90 0.05 85 / 18%) 100%)",
+                boxShadow: "inset 0 1px 1px rgba(255,255,255,0.45)",
+              }}
+            />
+
+            {/* Small luminous pearl accent orb */}
+            <div
+              className="absolute right-8 top-9 size-7 rounded-full backdrop-blur-sm ring-1 ring-black/[0.05] xl:size-8 dark:ring-white/[0.14]"
+              style={{
+                background:
+                  "radial-gradient(circle at 30% 30%, oklch(0.99 0.01 240 / 82%) 0%, oklch(0.85 0.07 235 / 26%) 55%, transparent 100%)",
+                boxShadow: "inset 0 1px 1px rgba(255,255,255,0.65)",
+              }}
+            />
           </motion.div>
         </motion.div>
-      )}
+      </motion.div>
 
       {/* Center focal content */}
       <div className="relative z-10 mx-auto w-full max-w-2xl text-center">

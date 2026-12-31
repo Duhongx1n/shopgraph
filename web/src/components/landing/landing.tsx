@@ -78,7 +78,7 @@ export function Landing() {
       </header>
 
       <main className="flex-1">
-        <WowHero featuredProducts={(products ?? []).slice(0, 2)} showExploreCta />
+        <WowHero showExploreCta />
 
         {/* Curated borderless 3-column showcase */}
         <section className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10">

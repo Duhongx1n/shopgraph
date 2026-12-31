@@ -29,11 +29,6 @@ export default function ShopHome() {
       .catch(() => setProducts([]));
   }, []);
 
-  const featuredProducts = useMemo(
-    () => (products ?? []).slice(0, 2),
-    [products],
-  );
-
   const visibleProducts = useMemo(() => {
     if (!products) return null;
     const filtered = activeCategory
@@ -44,7 +39,7 @@ export default function ShopHome() {
 
   return (
     <div className="bg-background">
-      <WowHero featuredProducts={featuredProducts} />
+      <WowHero />
 
       <section className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
         {/* Minimalist pure-text category filter bar */}
